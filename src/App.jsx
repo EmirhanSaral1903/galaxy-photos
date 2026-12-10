@@ -40,7 +40,7 @@ export default function App() {
   return (
     <>
       <header className="site-header">
-        <a className="logo" href="/">✦ Uzay Galerisi</a>
+        <a className="logo" href={import.meta.env.BASE_URL}>✦ Uzay Galerisi</a>
         <span className="tagline">NASA ve teleskop fotoğrafları</span>
       </header>
 
