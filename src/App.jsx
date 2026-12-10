@@ -1,41 +1,64 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import ApodHero from './components/ApodHero'
 import SearchBar from './components/SearchBar'
-import { TELESCOPES } from './data/telescopes'
 import Gallery from './components/Gallery'
 import Lightbox from './components/Lightbox'
+import CompareView from './components/CompareView'
 import { useImageSearch } from './hooks/useImageSearch'
 import { useFavorites } from './hooks/useFavorites'
+import { useUrlState } from './hooks/useUrlState'
+import { useSharedItem } from './hooks/useSharedItem'
 import './App.css'
 
 export default function App() {
-  const [search, setSearch] = useState({ source: TELESCOPES[0].source, query: TELESCOPES[0].query })
-  const [view, setView] = useState('search') // 'search' | 'favorites'
-  // Lightbox, hangi listeden açıldıysa o listede gezinir (galeri, favoriler ya da tek başına hero).
-  const [viewer, setViewer] = useState(null) // { list, index }
+  // Arama, görünüm, açık görsel ve karşılaştırma çifti adres çubuğunda tutulur (paylaşılabilir bağlantılar).
+  const [url, setUrl] = useUrlState()
+  const { source, query, view, image: imageId, pair } = url
 
-  const results = useImageSearch(search.source, search.query)
+  const results = useImageSearch(source, query)
   const { favorites, isFavorite, toggleFavorite } = useFavorites()
-
   const visibleItems = view === 'favorites' ? favorites : results.items
 
-  const handleSearch = (next) => {
-    setSearch(next)
-    setView('search')
-  }
+  // Lightbox hangi listeden açıldıysa ← → ile o listede gezinir (galeri, favoriler ya da tek görsel).
+  const [viewerList, setViewerList] = useState([])
+  const listIndex = imageId ? viewerList.findIndex((i) => i.id === imageId) : -1
+  // Liste ilk yüklemede henüz yoksa görünen listede de ara (ör. sayfa yenilendiğinde).
+  const fallbackIndex = listIndex === -1 && imageId ? visibleItems.findIndex((i) => i.id === imageId) : -1
+  const list = listIndex !== -1 ? viewerList : fallbackIndex !== -1 ? visibleItems : []
+  const index = listIndex !== -1 ? listIndex : fallbackIndex
+  // Hiçbir listede yoksa paylaşılan bağlantıdır: görseli kaynağından getir.
+  const shared = useSharedItem(imageId, index !== -1)
+  const current = index !== -1 ? list[index] : shared.item
 
-  const openFromList = useCallback(
-    (item) => setViewer({ list: visibleItems, index: visibleItems.findIndex((i) => i.id === item.id) }),
-    [visibleItems],
+  const handleSearch = (next) => setUrl({ ...next, view: 'search', image: null })
+
+  // Lightbox uygulama içinden açıldıysa geçmişe bir kayıt ekledik; kapatırken o kaydı geri alırız.
+  // Böylece telefonda "geri" tuşu lightbox'ı kapatır, siteden çıkmaz.
+  const openedInAppRef = useRef(false)
+  useEffect(() => {
+    if (!imageId) openedInAppRef.current = false
+  }, [imageId])
+
+  const open = useCallback(
+    (item, fromList) => {
+      setViewerList(fromList)
+      openedInAppRef.current = true
+      setUrl({ image: item.id })
+    },
+    [setUrl],
   )
-  const openSingle = useCallback((item) => setViewer({ list: [item], index: 0 }), [])
-  const closeViewer = useCallback(() => setViewer(null), [])
+  const openFromList = useCallback((item) => open(item, visibleItems), [open, visibleItems])
+  const openSingle = useCallback((item) => open(item, [item]), [open])
+  const closeViewer = useCallback(() => {
+    if (openedInAppRef.current) window.history.back()
+    else setUrl({ image: null }, { replace: true }) // Paylaşılan bağlantıyla gelindiyse geri gidecek yer yok.
+  }, [setUrl])
 
-  const step = (delta) => () =>
-    setViewer((v) => ({ ...v, index: (v.index + delta + v.list.length) % v.list.length }))
-  const canNavigate = viewer && viewer.list.length > 1
-
-  const current = viewer?.list[viewer.index]
+  const canNavigate = index !== -1 && list.length > 1
+  const step = (delta) => () => {
+    setViewerList(list)
+    setUrl({ image: list[(index + delta + list.length) % list.length].id }, { replace: true })
+  }
 
   return (
     <>
@@ -48,35 +71,42 @@ export default function App() {
         <ApodHero onOpen={openSingle} />
 
         <SearchBar
-          search={search}
+          search={{ source, query }}
           view={view}
           onSearch={handleSearch}
-          onShowFavorites={() => setView('favorites')}
+          onShowFavorites={() => setUrl({ view: 'favorites', image: null })}
+          onShowCompare={() => setUrl({ view: 'compare', image: null })}
           favoriteCount={favorites.length}
         />
 
-        <section className="results" aria-live="polite">
-          {view === 'search' && results.total > 0 && (
-            <p className="results__count">{results.total.toLocaleString('tr-TR')} görsel bulundu</p>
-          )}
-          {view === 'search' && results.error && <p className="message message--error">{results.error}</p>}
-          {view === 'search' && !results.loading && !results.error && results.items.length === 0 && (
-            <p className="message">Sonuç bulunamadı. Farklı (İngilizce) bir kelime ya da başka bir arşiv dene.</p>
-          )}
-          {view === 'favorites' && favorites.length === 0 && (
-            <p className="message">Henüz favorin yok. Bir görselin üzerindeki ★ ile ekleyebilirsin.</p>
-          )}
+        {shared.error && <p className="message message--error">Paylaşılan görsel açılamadı: {shared.error}</p>}
 
-          <Gallery
-            items={visibleItems}
-            loading={view === 'search' && results.loading}
-            hasMore={view === 'search' && results.hasMore}
-            onLoadMore={results.loadMore}
-            onOpen={openFromList}
-            isFavorite={isFavorite}
-            onToggleFavorite={toggleFavorite}
-          />
-        </section>
+        {view === 'compare' ? (
+          <CompareView pairId={pair} onSelect={(id) => setUrl({ pair: id }, { replace: true })} />
+        ) : (
+          <section className="results" aria-live="polite">
+            {view === 'search' && results.total > 0 && (
+              <p className="results__count">{results.total.toLocaleString('tr-TR')} görsel bulundu</p>
+            )}
+            {view === 'search' && results.error && <p className="message message--error">{results.error}</p>}
+            {view === 'search' && !results.loading && !results.error && results.items.length === 0 && (
+              <p className="message">Sonuç bulunamadı. Farklı (İngilizce) bir kelime ya da başka bir arşiv dene.</p>
+            )}
+            {view === 'favorites' && favorites.length === 0 && (
+              <p className="message">Henüz favorin yok. Bir görselin üzerindeki ★ ile ekleyebilirsin.</p>
+            )}
+
+            <Gallery
+              items={visibleItems}
+              loading={view === 'search' && results.loading}
+              hasMore={view === 'search' && results.hasMore}
+              onLoadMore={results.loadMore}
+              onOpen={openFromList}
+              isFavorite={isFavorite}
+              onToggleFavorite={toggleFavorite}
+            />
+          </section>
+        )}
       </main>
 
       <footer className="site-footer">
@@ -85,6 +115,7 @@ export default function App() {
         <a href="https://esawebb.org" target="_blank" rel="noreferrer">ESA/Webb</a> ve{' '}
         <a href="https://esahubble.org" target="_blank" rel="noreferrer">ESA/Hubble</a> (ESA görselleri{' '}
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>).
+        Çeviriler <a href="https://mymemory.translated.net" target="_blank" rel="noreferrer">MyMemory</a> makine çevirisidir.
         Bu site NASA veya ESA ile bağlantılı değildir.
       </footer>
 

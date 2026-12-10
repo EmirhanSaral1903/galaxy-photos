@@ -462,3 +462,157 @@ main {
   opacity: 0.8;
   font-size: 0.75em;
 }
+
+/* ---------- Çeviri ---------- */
+.btn--small {
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+.translate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.translate__status {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-style: italic;
+}
+.translate__status--error {
+  color: #ff8080;
+  font-style: normal;
+}
+
+/* ---------- Webb vs Hubble karşılaştırma ---------- */
+.chip--compare[aria-selected='true'] {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-color: transparent;
+  color: #fff;
+}
+.compare-view {
+  margin-top: 10px;
+}
+.compare-view__head h2 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+}
+.compare-view__head p {
+  margin: 0 0 6px;
+  color: #c9cbe0;
+}
+.compare-view__hint {
+  color: var(--muted) !important;
+  font-size: 0.85rem;
+  margin-bottom: 14px !important;
+}
+.compare {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #000;
+  user-select: none;
+  touch-action: pan-y;
+}
+.compare__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.compare__line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 8px #0008;
+  pointer-events: none;
+}
+.compare__handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  box-shadow: 0 2px 10px #0009;
+}
+.compare__label {
+  position: absolute;
+  top: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #000a;
+  font-size: 0.8rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.compare__label--left {
+  left: 12px;
+}
+.compare__label--right {
+  right: 12px;
+}
+/* Görünmez kaydırıcı tüm alanı kaplar: fare, dokunma ve klavye ile kontrol edilir. */
+.compare__range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.compare:has(.compare__range:focus-visible) .compare__handle {
+  outline: 3px solid var(--accent);
+}
+.compare-view__credit {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 10px 0 24px;
+}
+.compare-view__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.compare-thumb {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+  text-align: left;
+}
+.compare-thumb img {
+  width: 100%;
+  height: 100px;
+  object-fit: cover;
+}
+.compare-thumb span {
+  display: block;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+}
+.compare-thumb.is-active {
+  border-color: var(--accent);
+}
+.compare-thumb:hover {
+  border-color: var(--border);
+}

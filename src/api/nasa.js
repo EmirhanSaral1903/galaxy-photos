@@ -63,9 +63,24 @@ export async function searchImages(query, page = 1, signal) {
   return { items, total: collection.metadata?.total_hits ?? items.length, hasMore }
 }
 
-/** Günün astronomi fotoğrafını (APOD) getirir. Video günlerinde küçük resmi kullanır. */
-export async function fetchApod(signal) {
+/** Tek bir NASA görselini kimliğiyle getirir (paylaşılan bağlantılar için). */
+export async function fetchNasaItem(nasaId, signal) {
+  const params = new URLSearchParams({ nasa_id: nasaId, media_type: 'image' })
+  const res = await fetch(`${IMAGES_API}/search?${params}`, { signal })
+  if (!res.ok) throw new Error(`Görsel alınamadı (HTTP ${res.status})`)
+  const { collection } = await res.json()
+  const item = collection.items[0]
+  if (!item) throw new Error('Görsel bulunamadı')
+  return normalizeSearchItem(item)
+}
+
+/**
+ * Günün astronomi fotoğrafını (APOD) getirir. Video günlerinde küçük resmi kullanır.
+ * @param {string} [date] YYYY-MM-DD; verilmezse bugünün fotoğrafı.
+ */
+export async function fetchApod(signal, date) {
   const params = new URLSearchParams({ api_key: API_KEY, thumbs: 'true' })
+  if (date) params.set('date', date)
   // APOD servisi bazen hiç yanıt vermeden asılı kalıyor; 8 sn sonra vazgeçip yedeğe geçiyoruz.
   const timeout = AbortSignal.timeout(8000)
   const res = await fetch(`${APOD_API}?${params}`, {

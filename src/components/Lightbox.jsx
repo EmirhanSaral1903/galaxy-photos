@@ -1,9 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useItemDetails } from '../hooks/useItemDetails'
+import { useTranslation } from '../hooks/useTranslation'
 
 /** Tam ekran görüntüleyici. Esc kapatır, ← → ile önceki/sonraki görsele geçilir. */
 export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favorite, onToggleFavorite }) {
   const { item, loadingDetails } = useItemDetails(baseItem)
+  const translation = useTranslation(item)
+  const showTr = translation.status === 'done' && translation.showTranslated
+  const title = showTr ? translation.result.title : item.title
+  const description = showTr ? translation.result.description : item.description
 
   useEffect(() => {
     const onKey = (e) => {
@@ -21,7 +26,7 @@ export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favo
   }, [onClose, onPrev, onNext])
 
   return (
-    <div className="lightbox" role="dialog" aria-modal="true" aria-label={item.title} onClick={onClose}>
+    <div className="lightbox" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div className="lightbox__inner" onClick={(e) => e.stopPropagation()}>
         <div className="lightbox__media">
           {onPrev && (
@@ -36,7 +41,7 @@ export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favo
 
         <aside className="lightbox__info">
           <button className="close" onClick={onClose} aria-label="Kapat">×</button>
-          <h2>{item.title}</h2>
+          <h2>{title}</h2>
           <dl className="meta">
             {item.date && (<><dt>Tarih</dt><dd>{item.date}</dd></>)}
             <dt>Kaynak</dt>
@@ -53,15 +58,69 @@ export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favo
             <button className={`btn ${favorite ? 'btn--fav' : ''}`} onClick={() => onToggleFavorite(baseItem)}>
               {favorite ? '★ Favoride' : '☆ Favorilere ekle'}
             </button>
+            <ShareButton />
             <a className="btn btn--ghost" href={item.sourceUrl} target="_blank" rel="noreferrer">
               {item.source} ↗
             </a>
           </div>
 
+          <TranslateControl translation={translation} disabled={loadingDetails} />
+
           {loadingDetails && <p className="lightbox__desc lightbox__desc--loading">Açıklama yükleniyor…</p>}
-          {item.description && <p className="lightbox__desc">{item.description}</p>}
+          {description && <p className="lightbox__desc">{description}</p>}
         </aside>
       </div>
+    </div>
+  )
+}
+
+/** Adres çubuğu zaten bu görseli gösterdiği için bağlantı doğrudan paylaşılabilir. */
+function ShareButton() {
+  const [copied, setCopied] = useState(false)
+
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Pano izni yoksa (ör. eski tarayıcı) en azından bağlantıyı gösterelim.
+      window.prompt('Bağlantıyı kopyala:', window.location.href)
+    }
+  }
+
+  return (
+    <button className="btn" onClick={share}>
+      {copied ? '✓ Kopyalandı' : '🔗 Bağlantıyı kopyala'}
+    </button>
+  )
+}
+
+function TranslateControl({ translation, disabled }) {
+  const { status, showTranslated, error, translate, toggle } = translation
+
+  return (
+    <div className="translate">
+      {status === 'idle' && (
+        <button className="btn btn--small" onClick={translate} disabled={disabled}>
+          Türkçeye çevir
+        </button>
+      )}
+      {status === 'loading' && <span className="translate__status">Çevriliyor…</span>}
+      {status === 'done' && (
+        <>
+          <button className="btn btn--small" onClick={toggle}>
+            {showTranslated ? 'Orijinali göster (EN)' : 'Türkçe çeviriyi göster'}
+          </button>
+          {showTranslated && <span className="translate__status">Makine çevirisi</span>}
+        </>
+      )}
+      {status === 'error' && (
+        <>
+          <span className="translate__status translate__status--error">{error}</span>
+          <button className="btn btn--small" onClick={translate}>Tekrar dene</button>
+        </>
+      )}
     </div>
   )
 }

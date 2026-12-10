@@ -74,8 +74,25 @@ export async function searchEsa(siteKey, query, page = 1, signal) {
 export async function fetchEsaDetails(item, signal) {
   const res = await fetch(item.sourceUrl, { signal })
   if (!res.ok) throw new Error(`Detaylar alınamadı (HTTP ${res.status})`)
+  return parseDetails(await res.text(), item.credit)
+}
+
+/** Tek bir ESA görselini kimliğiyle, detaylarıyla birlikte getirir (paylaşılan bağlantılar için). */
+export async function fetchEsaItem(siteKey, esaId, signal) {
+  const { site } = ESA_SITES[siteKey]
+  const res = await fetch(`${site}/images/${encodeURIComponent(esaId)}/`, { signal })
+  if (!res.ok) throw new Error(res.status === 404 ? 'Görsel bulunamadı' : `Görsel alınamadı (HTTP ${res.status})`)
   const html = await res.text()
 
+  // Liste sayfasındaki biçimi taklit edip aynı dönüştürücüyü kullanıyoruz.
+  const title = html.match(/<h1[^>]*>([^<]+)<\/h1>/)?.[1]?.trim() ?? ''
+  const size = html.match(/Size:\s*<\/th>\s*<td[^>]*>\s*(\d+) x (\d+)/)
+  const block = `id: '${esaId}', title: '${title.replace(/'/g, "\\'")}', width: ${size?.[1] ?? 0}, height: ${size?.[2] ?? 0}`
+  const item = toItem(siteKey, block)
+  return { ...item, ...parseDetails(html, item.credit) }
+}
+
+function parseDetails(html, fallbackCredit) {
   // Açıklama, görsel bloğunun betiğinden sonra başlayıp "Credit:" etiketine kadar sürüyor.
   const descHtml = html.match(/<\/script>\s*((?:(?!<\/script>)[\s\S])*?)<strong>Credit:<\/strong>/)?.[1]
   const creditHtml = html.match(/<div class="credit">([\s\S]*?)<\/div>/)?.[1]
@@ -92,7 +109,7 @@ export async function fetchEsaDetails(item, signal) {
 
   return {
     description: descHtml ? toText(descHtml) : '',
-    credit: creditHtml ? toText(creditHtml) : item.credit,
+    credit: creditHtml ? toText(creditHtml) : fallbackCredit,
     date: dateText ? parseEnglishDate(dateText) : undefined,
   }
 }

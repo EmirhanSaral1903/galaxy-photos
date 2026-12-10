@@ -10,3 +10,6 @@ export const TELESCOPES = [
   { label: 'Spitzer', source: 'nasa', query: 'spitzer nebula' },
   { label: 'Mars', source: 'nasa', query: 'curiosity mars surface' },
 ]
+
+/** Bir arşivin boş kutuyla seçildiğinde kullandığı varsayılan sorgu. */
+export const defaultQuery = (source) => TELESCOPES.find((t) => t.source === source)?.query ?? ''

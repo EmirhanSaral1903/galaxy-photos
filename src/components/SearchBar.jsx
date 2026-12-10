@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { TELESCOPES } from '../data/telescopes'
+import { TELESCOPES, defaultQuery } from '../data/telescopes'
 import { SOURCES } from '../api/sources'
 
-export default function SearchBar({ search, view, onSearch, onShowFavorites, favoriteCount }) {
+export default function SearchBar({ search, view, onSearch, onShowFavorites, onShowCompare, favoriteCount }) {
   const [text, setText] = useState('')
 
   const submit = (e) => {
@@ -60,6 +60,14 @@ export default function SearchBar({ search, view, onSearch, onShowFavorites, fav
         >
           ★ Favoriler {favoriteCount > 0 && <span className="chip__count">{favoriteCount}</span>}
         </button>
+        <button
+          role="tab"
+          aria-selected={view === 'compare'}
+          className="chip chip--compare"
+          onClick={onShowCompare}
+        >
+          ⇆ Webb vs Hubble
+        </button>
       </div>
       <p className="hint">
         İpucu: Arşivler İngilizce olduğu için aramaları İngilizce yapmak daha iyi sonuç verir. Arama, soldan seçilen arşivde yapılır.
@@ -67,6 +75,3 @@ export default function SearchBar({ search, view, onSearch, onShowFavorites, fav
     </div>
   )
 }
-
-// Kutu boşken arşiv değiştirilirse gösterilecek varsayılan arama.
-const defaultQuery = (source) => TELESCOPES.find((t) => t.source === source)?.query ?? ''

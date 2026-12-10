@@ -10,6 +10,9 @@ NASA, ESA/Webb ve ESA/Hubble arşivlerindeki uzay fotoğraflarını arayıp büy
 - **Galeri:** Masonry ızgara ve sonsuz kaydırma.
 - **Lightbox:** Tam ekran görüntüleme, klavye kontrolü (← → Esc) ve orijinal çözünürlükte indirme.
 - **Favoriler:** Tarayıcıda (localStorage) saklanır, hesap gerekmez.
+- **Webb vs Hubble:** Aynı gök cisminin iki teleskoptaki hizalı görüntüleri arasında sürüklenebilir karşılaştırma kaydırıcısı (fare, dokunma ve klavye).
+- **Türkçe çeviri:** Başlık ve açıklamalar tek tıkla Türkçeye çevrilir (MyMemory makine çevirisi, sonuçlar tarayıcıda önbelleğe alınır).
+- **Paylaşılabilir bağlantılar:** Arama, arşiv, görünüm ve açık görsel adres çubuğunda tutulur; örn. `?kaynak=webb&gorsel=webb-weic2425a`. Geri/ileri tuşları çalışır.
 - Mobil uyumlu, karanlık tema.
 
 ## Teknolojiler
@@ -30,12 +33,17 @@ npm run dev
 src/
   api/nasa.js            NASA API çağrıları ve veri normalizasyonu
   api/esa.js             ESA/Webb ve ESA/Hubble arşivleri (liste + detay sayfası)
-  api/sources.js         Arşivleri tek bir arama arayüzünde birleştirir
+  api/sources.js         Arşivleri tek bir arama arayüzünde birleştirir, kimlikle görsel getirir
+  api/translate.js       MyMemory ile parçalı çeviri ve önbellek
   hooks/useImageSearch   Sayfalı arama, istek iptali
   hooks/useFavorites     localStorage ile favoriler
   hooks/useItemDetails   ESA görsellerinin açıklamasını lightbox açılınca yükler
+  hooks/useUrlState      Sayfa durumunu adres çubuğuyla senkronize eder
+  hooks/useSharedItem    Paylaşılan bağlantıdaki görseli kaynağından getirir
+  hooks/useTranslation   Lightbox'taki çeviri düğmesinin durumu
   data/telescopes.js     Hazır filtre sorguları
-  components/            ApodHero, SearchBar, Gallery, Lightbox
+  data/comparisons.js    Hizalı Webb/Hubble görsel çiftleri
+  components/            ApodHero, SearchBar, Gallery, Lightbox, CompareView, CompareSlider
 ```
 
 ## Görsel hakları
