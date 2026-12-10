@@ -426,3 +426,39 @@ main {
     opacity: 0.6;
   }
 }
+
+/* ---------- Arşiv seçici ve ESA eklemeleri ---------- */
+.search__source {
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.search__source:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.lightbox__desc--loading {
+  color: var(--muted);
+  font-style: italic;
+}
+@media (max-width: 560px) {
+  .search {
+    flex-wrap: wrap;
+  }
+  .search input {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .search__source {
+    flex: 1;
+    padding: 10px 14px;
+  }
+}
+.btn__note {
+  opacity: 0.8;
+  font-size: 0.75em;
+}

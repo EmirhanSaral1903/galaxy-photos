@@ -1,18 +1,30 @@
 import { useState } from 'react'
 import { TELESCOPES } from '../data/telescopes'
+import { SOURCES } from '../api/sources'
 
-export default function SearchBar({ query, view, onSearch, onShowFavorites, favoriteCount }) {
+export default function SearchBar({ search, view, onSearch, onShowFavorites, favoriteCount }) {
   const [text, setText] = useState('')
 
   const submit = (e) => {
     e.preventDefault()
     const q = text.trim()
-    if (q) onSearch(q)
+    // ESA arşivlerinde boş arama "en yeniler" demek; NASA'da ise bir kelime gerekir.
+    if (q || search.source !== 'nasa') onSearch({ source: search.source, query: q })
   }
 
   return (
     <div className="toolbar">
       <form className="search" onSubmit={submit} role="search">
+        <select
+          className="search__source"
+          value={search.source}
+          onChange={(e) => onSearch({ source: e.target.value, query: text.trim() || defaultQuery(e.target.value) })}
+          aria-label="Arşiv"
+        >
+          {Object.entries(SOURCES).map(([key, s]) => (
+            <option key={key} value={key}>{s.label}</option>
+          ))}
+        </select>
         <input
           type="search"
           value={text}
@@ -30,11 +42,11 @@ export default function SearchBar({ query, view, onSearch, onShowFavorites, favo
           <button
             key={t.label}
             role="tab"
-            aria-selected={view === 'search' && query === t.query}
+            aria-selected={view === 'search' && search.source === t.source && search.query === t.query}
             className="chip"
             onClick={() => {
               setText('') // Hazır filtre seçilince kutudaki eski arama kafa karıştırmasın.
-              onSearch(t.query)
+              onSearch({ source: t.source, query: t.query })
             }}
           >
             {t.label}
@@ -49,7 +61,12 @@ export default function SearchBar({ query, view, onSearch, onShowFavorites, favo
           ★ Favoriler {favoriteCount > 0 && <span className="chip__count">{favoriteCount}</span>}
         </button>
       </div>
-      <p className="hint">İpucu: NASA arşivi İngilizce olduğu için aramaları İngilizce yapmak daha iyi sonuç verir.</p>
+      <p className="hint">
+        İpucu: Arşivler İngilizce olduğu için aramaları İngilizce yapmak daha iyi sonuç verir. Arama, soldan seçilen arşivde yapılır.
+      </p>
     </div>
   )
 }
+
+// Kutu boşken arşiv değiştirilirse gösterilecek varsayılan arama.
+const defaultQuery = (source) => TELESCOPES.find((t) => t.source === source)?.query ?? ''

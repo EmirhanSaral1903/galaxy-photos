@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
+import { useItemDetails } from '../hooks/useItemDetails'
 
 /** Tam ekran görüntüleyici. Esc kapatır, ← → ile önceki/sonraki görsele geçilir. */
-export default function Lightbox({ item, onClose, onPrev, onNext, favorite, onToggleFavorite }) {
+export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favorite, onToggleFavorite }) {
+  const { item, loadingDetails } = useItemDetails(baseItem)
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose()
@@ -38,13 +41,16 @@ export default function Lightbox({ item, onClose, onPrev, onNext, favorite, onTo
             {item.date && (<><dt>Tarih</dt><dd>{item.date}</dd></>)}
             <dt>Kaynak</dt>
             <dd>{item.credit}</dd>
+            {item.license && (<><dt>Lisans</dt><dd>{item.license}</dd></>)}
             {item.width && (<><dt>Çözünürlük</dt><dd>{item.width} × {item.height} px</dd></>)}
           </dl>
           <div className="lightbox__actions">
             <a className="btn btn--primary" href={item.original} target="_blank" rel="noreferrer">
               {item.isVideo ? 'Videoyu aç' : 'Orijinal boyutta aç'}
+              {/* ESA'nın en büyük dosyaları 100 MB'ı geçebiliyor; kullanıcıyı uyaralım. */}
+              {item.esaSite && <small className="btn__note">(büyük dosya)</small>}
             </a>
-            <button className={`btn ${favorite ? 'btn--fav' : ''}`} onClick={() => onToggleFavorite(item)}>
+            <button className={`btn ${favorite ? 'btn--fav' : ''}`} onClick={() => onToggleFavorite(baseItem)}>
               {favorite ? '★ Favoride' : '☆ Favorilere ekle'}
             </button>
             <a className="btn btn--ghost" href={item.sourceUrl} target="_blank" rel="noreferrer">
@@ -52,6 +58,7 @@ export default function Lightbox({ item, onClose, onPrev, onNext, favorite, onTo
             </a>
           </div>
 
+          {loadingDetails && <p className="lightbox__desc lightbox__desc--loading">Açıklama yükleniyor…</p>}
           {item.description && <p className="lightbox__desc">{item.description}</p>}
         </aside>
       </div>

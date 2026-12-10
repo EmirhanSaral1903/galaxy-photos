@@ -9,18 +9,18 @@ import { useFavorites } from './hooks/useFavorites'
 import './App.css'
 
 export default function App() {
-  const [query, setQuery] = useState(TELESCOPES[0].query)
+  const [search, setSearch] = useState({ source: TELESCOPES[0].source, query: TELESCOPES[0].query })
   const [view, setView] = useState('search') // 'search' | 'favorites'
   // Lightbox, hangi listeden açıldıysa o listede gezinir (galeri, favoriler ya da tek başına hero).
   const [viewer, setViewer] = useState(null) // { list, index }
 
-  const search = useImageSearch(query)
+  const results = useImageSearch(search.source, search.query)
   const { favorites, isFavorite, toggleFavorite } = useFavorites()
 
-  const visibleItems = view === 'favorites' ? favorites : search.items
+  const visibleItems = view === 'favorites' ? favorites : results.items
 
-  const handleSearch = (q) => {
-    setQuery(q)
+  const handleSearch = (next) => {
+    setSearch(next)
     setView('search')
   }
 
@@ -48,7 +48,7 @@ export default function App() {
         <ApodHero onOpen={openSingle} />
 
         <SearchBar
-          query={query}
+          search={search}
           view={view}
           onSearch={handleSearch}
           onShowFavorites={() => setView('favorites')}
@@ -56,12 +56,12 @@ export default function App() {
         />
 
         <section className="results" aria-live="polite">
-          {view === 'search' && search.total > 0 && (
-            <p className="results__count">{search.total.toLocaleString('tr-TR')} görsel bulundu</p>
+          {view === 'search' && results.total > 0 && (
+            <p className="results__count">{results.total.toLocaleString('tr-TR')} görsel bulundu</p>
           )}
-          {view === 'search' && search.error && <p className="message message--error">{search.error}</p>}
-          {view === 'search' && !search.loading && !search.error && search.items.length === 0 && (
-            <p className="message">Sonuç bulunamadı. Farklı (İngilizce) bir kelime dene.</p>
+          {view === 'search' && results.error && <p className="message message--error">{results.error}</p>}
+          {view === 'search' && !results.loading && !results.error && results.items.length === 0 && (
+            <p className="message">Sonuç bulunamadı. Farklı (İngilizce) bir kelime ya da başka bir arşiv dene.</p>
           )}
           {view === 'favorites' && favorites.length === 0 && (
             <p className="message">Henüz favorin yok. Bir görselin üzerindeki ★ ile ekleyebilirsin.</p>
@@ -69,9 +69,9 @@ export default function App() {
 
           <Gallery
             items={visibleItems}
-            loading={view === 'search' && search.loading}
-            hasMore={view === 'search' && search.hasMore}
-            onLoadMore={search.loadMore}
+            loading={view === 'search' && results.loading}
+            hasMore={view === 'search' && results.hasMore}
+            onLoadMore={results.loadMore}
             onOpen={openFromList}
             isFavorite={isFavorite}
             onToggleFavorite={toggleFavorite}
@@ -80,8 +80,12 @@ export default function App() {
       </main>
 
       <footer className="site-footer">
-        Görseller: <a href="https://images.nasa.gov" target="_blank" rel="noreferrer">NASA Image and Video Library</a> ve{' '}
-        <a href="https://apod.nasa.gov" target="_blank" rel="noreferrer">APOD</a>. Bu site NASA ile bağlantılı değildir.
+        Görseller: <a href="https://images.nasa.gov" target="_blank" rel="noreferrer">NASA Image and Video Library</a>,{' '}
+        <a href="https://apod.nasa.gov" target="_blank" rel="noreferrer">APOD</a>,{' '}
+        <a href="https://esawebb.org" target="_blank" rel="noreferrer">ESA/Webb</a> ve{' '}
+        <a href="https://esahubble.org" target="_blank" rel="noreferrer">ESA/Hubble</a> (ESA görselleri{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>).
+        Bu site NASA veya ESA ile bağlantılı değildir.
       </footer>
 
       {current && (

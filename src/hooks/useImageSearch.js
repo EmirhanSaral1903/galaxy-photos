@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { searchImages } from '../api/nasa'
+import { searchSource } from '../api/sources'
 
 /**
- * Bir arama sorgusu için sayfa sayfa sonuç biriktirir.
- * Sorgu değişince listeyi sıfırlar ve devam eden eski isteği iptal eder.
+ * Seçili kaynakta (NASA, ESA/Webb, ESA/Hubble) sayfa sayfa sonuç biriktirir.
+ * Kaynak ya da sorgu değişince listeyi sıfırlar ve devam eden eski isteği iptal eder.
  */
-export function useImageSearch(query) {
+export function useImageSearch(source, query) {
+  // Sonuçların hangi aramaya ait olduğunu tek bir anahtarla izliyoruz.
+  const key = `${source}:${query}`
   const [items, setItems] = useState([])
   // Sonuçların hangi sorguya ait olduğu; sorgu değişince eski sonuçları hemen gizlemek için.
   const [itemsQuery, setItemsQuery] = useState(null)
@@ -16,7 +18,7 @@ export function useImageSearch(query) {
   const [error, setError] = useState(null)
   const controllerRef = useRef(null)
 
-  const load = useCallback(async (q, pageToLoad) => {
+  const load = useCallback(async (src, q, pageToLoad) => {
     controllerRef.current?.abort()
     const controller = new AbortController()
     controllerRef.current = controller
@@ -24,14 +26,14 @@ export function useImageSearch(query) {
     setLoading(true)
     setError(null)
     try {
-      const result = await searchImages(q, pageToLoad, controller.signal)
+      const result = await searchSource(src, q, pageToLoad, controller.signal)
       setItems((prev) => {
         if (pageToLoad === 1) return result.items
         // Aynı görsel farklı sayfalarda tekrar gelebiliyor; çiftleri ayıkla.
         const seen = new Set(prev.map((i) => i.id))
         return [...prev, ...result.items.filter((i) => !seen.has(i.id))]
       })
-      setItemsQuery(q)
+      setItemsQuery(`${src}:${q}`)
       setTotal(result.total)
       setHasMore(result.hasMore)
       setPage(pageToLoad)
@@ -43,16 +45,15 @@ export function useImageSearch(query) {
   }, [])
 
   useEffect(() => {
-    if (!query) return
-    load(query, 1)
+    load(source, query, 1)
     return () => controllerRef.current?.abort()
-  }, [query, load])
+  }, [source, query, load])
 
   const loadMore = useCallback(() => {
-    if (!loading && hasMore) load(query, page + 1)
-  }, [loading, hasMore, load, query, page])
+    if (!loading && hasMore) load(source, query, page + 1)
+  }, [loading, hasMore, load, source, query, page])
 
-  const isCurrent = itemsQuery === query
+  const isCurrent = itemsQuery === key
   return {
     items: isCurrent ? items : [],
     total: isCurrent ? total : 0,
