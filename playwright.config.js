@@ -14,6 +14,9 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}/galaxy-photos/`,
     trace: 'retain-on-failure',
     locale: 'tr-TR',
+    // Service worker istekleri page.route ile yakalanamaz; sahte API'ler çalışsın diye kapalı.
+    // PWA davranışı e2e/pwa.spec.js'te ayrıca (açık) test edilir.
+    serviceWorkers: 'block',
   },
   projects: [
     {

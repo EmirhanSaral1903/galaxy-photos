@@ -4,10 +4,12 @@ import SearchBar, { type SearchState } from './components/SearchBar'
 import Gallery from './components/Gallery'
 import Lightbox from './components/Lightbox'
 import CompareView from './components/CompareView'
+import UpdatePrompt from './components/UpdatePrompt'
 import { useImageSearch } from './hooks/useImageSearch'
 import { useFavorites } from './hooks/useFavorites'
 import { useUrlState } from './hooks/useUrlState'
 import { useSharedItem } from './hooks/useSharedItem'
+import { useOnlineStatus } from './hooks/useOnlineStatus'
 import type { ImageItem } from './types'
 import './App.css'
 
@@ -18,6 +20,7 @@ export default function App() {
   const [url, setUrl] = useUrlState()
   const { source, query, view, image: imageId, pair, date } = url
 
+  const online = useOnlineStatus()
   const results = useImageSearch(source, query)
   const { favorites, isFavorite, toggleFavorite } = useFavorites()
   const visibleItems = view === 'favorites' ? favorites : results.items
@@ -89,6 +92,20 @@ export default function App() {
           favoriteCount={favorites.length}
         />
 
+        {!online && (
+          <div className="offline" role="status">
+            <p>
+              <strong>Çevrimdışısın.</strong> Favorilerin ve daha önce baktığın görseller açılabilir; yeni arama için
+              internet gerekiyor.
+            </p>
+            {view !== 'favorites' && (
+              <button className="btn btn--small" onClick={() => setUrl({ view: 'favorites', image: null })}>
+                ★ Favorilere git
+              </button>
+            )}
+          </div>
+        )}
+
         {shared.error && <p className="message message--error">Paylaşılan görsel açılamadı: {shared.error}</p>}
 
         {view === 'compare' ? (
@@ -145,6 +162,8 @@ export default function App() {
           onToggleFavorite={toggleFavorite}
         />
       )}
+
+      <UpdatePrompt />
     </>
   )
 }

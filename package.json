@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "og-image": "node scripts/make-og-image.mjs",
+    "icons": "node scripts/make-icons.mjs",
     "e2e": "playwright test",
     "typecheck": "tsc"
   },
@@ -29,6 +30,7 @@
     "oxlint": "^1.94.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   }
 }

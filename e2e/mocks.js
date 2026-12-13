@@ -1,8 +1,8 @@
 // Dış servislerin sahte yanıtları. Her test, gerçek ağa çıkmadan aynı sonuçları görür.
 
-// 1×1 piksellik JPEG: tüm görsel isteklerine bununla yanıt verilir (hızlı ve çevrimdışı).
-const PIXEL_JPEG = Buffer.from(
-  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+// 1×1 piksellik PNG: tüm görsel isteklerine bununla yanıt verilir (hızlı ve çevrimdışı).
+const PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64',
 )
 
@@ -49,12 +49,13 @@ export function esaDetailPage(id, title = `ESA ${id}`) {
 
 /**
  * Sayfadaki tüm dış istekleri yakalar. `overrides` ile belirli bir testte davranış değiştirilebilir.
- * @param {import('@playwright/test').Page} page
+ * Service worker'ın yaptığı istekleri de yakalamak için sayfa yerine tarayıcı bağlamı (context) verilir.
+ * @param {import('@playwright/test').Page | import('@playwright/test').BrowserContext} page
  */
 export async function mockApis(page, overrides = {}) {
   // Görseller (NASA, ESA, YouTube küçük resimleri…)
   await page.route(/(images-assets\.nasa\.gov|cdn\.esawebb\.org|cdn\.esahubble\.org)\//, (route) =>
-    route.fulfill({ contentType: 'image/jpeg', body: PIXEL_JPEG }),
+    route.fulfill({ contentType: 'image/png', body: PIXEL_PNG }),
   )
 
   // NASA görsel arama: sorgudaki ilk kelime, sonuçların adında görünür (testlerde ayırt etmek için).

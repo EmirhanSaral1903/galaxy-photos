@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Uygulama ikonu: tam kare (maskable). Yıldız, ana ekran maskelerinin kesmediği orta %60'lık alanda. -->
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="40%" r="75%">
+      <stop offset="0" stop-color="#232a6b"/>
+      <stop offset="1" stop-color="#05060f"/>
+    </radialGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9fb0ff"/>
+      <stop offset="1" stop-color="#c58bff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <g fill="#fff">
+    <circle cx="118" cy="132" r="5" opacity=".8"/>
+    <circle cx="392" cy="112" r="4" opacity=".6"/>
+    <circle cx="410" cy="380" r="6" opacity=".7"/>
+    <circle cx="140" cy="396" r="3.5" opacity=".5"/>
+    <circle cx="350" cy="196" r="3" opacity=".5"/>
+  </g>
+  <path fill="url(#star)" d="M256 100C268 214 298 244 412 256C298 268 268 298 256 412C244 298 214 268 100 256C214 244 244 214 256 100Z"/>
+</svg>
