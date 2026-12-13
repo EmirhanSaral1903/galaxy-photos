@@ -46,6 +46,7 @@ function normalizeSearchItem(item) {
     original: toHttps(original),
     width: sized?.width,
     height: sized?.height,
+    originalBytes: canonical?.size,
     source: 'NASA Image Library',
     sourceUrl: `https://images.nasa.gov/details/${encodeURIComponent(data.nasa_id)}`,
   }

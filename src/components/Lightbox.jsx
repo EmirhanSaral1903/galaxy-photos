@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useItemDetails } from '../hooks/useItemDetails'
 import { useTranslation } from '../hooks/useTranslation'
+import { zoomSourceFor } from '../lib/zoomSource'
+
+// Yakınlaştırıcı (ve OpenSeadragon) sadece ihtiyaç olduğunda indirilir.
+const ZoomViewer = lazy(() => import('./ZoomViewer'))
 
 /** Tam ekran görüntüleyici. Esc kapatır, ← → ile önceki/sonraki görsele geçilir. */
 export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favorite, onToggleFavorite }) {
@@ -9,9 +13,14 @@ export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favo
   const showTr = translation.status === 'done' && translation.showTranslated
   const title = showTr ? translation.result.title : item.title
   const description = showTr ? translation.result.description : item.description
+  // Hangi görsel için yakınlaştırma açık; başka görsele geçince kendiliğinden kapanır.
+  const [zoomId, setZoomId] = useState(null)
+  const zoomOpen = zoomId === item.id
+  const canZoom = Boolean(zoomSourceFor(item))
 
   useEffect(() => {
     const onKey = (e) => {
+      if (zoomOpen) return // Yakınlaştırma açıkken tuşları o yönetir.
       if (e.key === 'Escape') onClose()
       if (e.key === 'ArrowLeft') onPrev?.()
       if (e.key === 'ArrowRight') onNext?.()
@@ -23,7 +32,7 @@ export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favo
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
     }
-  }, [onClose, onPrev, onNext])
+  }, [onClose, onPrev, onNext, zoomOpen])
 
   return (
     <div className="lightbox" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
@@ -34,6 +43,11 @@ export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favo
           )}
           {/* Önce küçük görsel anında gösterilir, büyük olan yüklenince üstüne geçer. */}
           <img key={item.id} src={item.preview} alt={item.title} style={{ backgroundImage: `url(${item.thumb})` }} />
+          {canZoom && (
+            <button className="btn btn--small zoom-open" onClick={() => setZoomId(item.id)}>
+              🔍 Derin yakınlaştır
+            </button>
+          )}
           {onNext && (
             <button className="nav nav--next" onClick={onNext} aria-label="Sonraki görsel">›</button>
           )}
@@ -70,6 +84,18 @@ export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favo
           {description && <p className="lightbox__desc">{description}</p>}
         </aside>
       </div>
+
+      {zoomOpen && (
+        <Suspense
+          fallback={
+            <div className="zoom" onClick={(e) => e.stopPropagation()}>
+              <div className="spinner zoom__spinner" />
+            </div>
+          }
+        >
+          <ZoomViewer item={item} onClose={() => setZoomId(null)} />
+        </Suspense>
+      )}
     </div>
   )
 }
