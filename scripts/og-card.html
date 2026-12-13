@@ -1,0 +1,40 @@
+<!doctype html>
+<!--
+  Sosyal medya önizleme kartı (public/og-image.jpg) bu sayfadan üretilir:
+    npm run og-image
+  Arka plan: NASA/STScI "Cosmic Cliffs" (kamu malı) — https://images.nasa.gov/details/carina_nebula
+-->
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+      body {
+        font-family: 'Segoe UI', Arial, sans-serif;
+        color: #fff;
+        background: #07080f url('https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~large.jpg') center 35% / cover;
+        display: flex;
+        align-items: flex-end;
+      }
+      .shade {
+        position: absolute; inset: 0;
+        background: linear-gradient(to top, #07080ff0 0%, #07080fa0 45%, #07080f10 80%);
+      }
+      .content { position: relative; padding: 0 70px 64px; }
+      .logo { font-size: 30px; font-weight: 700; letter-spacing: 0.02em; color: #ffcf5a; margin-bottom: 14px; }
+      h1 { margin: 0 0 16px; font-size: 68px; line-height: 1.05; font-weight: 700; }
+      p { margin: 0; font-size: 28px; color: #d8dbf0; max-width: 980px; }
+      .tags { display: flex; gap: 12px; margin-top: 26px; }
+      .tags span { padding: 8px 18px; border-radius: 999px; background: #ffffff22; font-size: 22px; }
+    </style>
+  </head>
+  <body>
+    <div class="shade"></div>
+    <div class="content">
+      <div class="logo">✦ Uzay Galerisi</div>
+      <h1>NASA, Webb ve Hubble fotoğrafları</h1>
+      <p>Ara, karşılaştır, derinlemesine yakınlaştır ve doğduğun günün uzay fotoğrafını keşfet.</p>
+      <div class="tags"><span>James Webb</span><span>Hubble</span><span>APOD</span><span>Türkçe</span></div>
+    </div>
+  </body>
+</html>

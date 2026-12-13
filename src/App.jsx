@@ -10,6 +10,8 @@ import { useUrlState } from './hooks/useUrlState'
 import { useSharedItem } from './hooks/useSharedItem'
 import './App.css'
 
+const DEFAULT_TITLE = 'Uzay Galerisi · NASA ve teleskop fotoğrafları'
+
 export default function App() {
   // Arama, görünüm, açık görsel ve karşılaştırma çifti adres çubuğunda tutulur (paylaşılabilir bağlantılar).
   const [url, setUrl] = useUrlState()
@@ -29,6 +31,11 @@ export default function App() {
   // Hiçbir listede yoksa paylaşılan bağlantıdır: görseli kaynağından getir.
   const shared = useSharedItem(imageId, index !== -1)
   const current = index !== -1 ? list[index] : shared.item
+
+  // Sekme başlığı açık görseli gösterir (yer imleri ve tarayıcı geçmişi için).
+  useEffect(() => {
+    document.title = current ? `${current.title} · Uzay Galerisi` : DEFAULT_TITLE
+  }, [current])
 
   const handleSearch = (next) => setUrl({ ...next, view: 'search', image: null })
 
