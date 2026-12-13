@@ -13,7 +13,7 @@ import './App.css'
 export default function App() {
   // Arama, görünüm, açık görsel ve karşılaştırma çifti adres çubuğunda tutulur (paylaşılabilir bağlantılar).
   const [url, setUrl] = useUrlState()
-  const { source, query, view, image: imageId, pair } = url
+  const { source, query, view, image: imageId, pair, date } = url
 
   const results = useImageSearch(source, query)
   const { favorites, isFavorite, toggleFavorite } = useFavorites()
@@ -68,7 +68,7 @@ export default function App() {
       </header>
 
       <main>
-        <ApodHero onOpen={openSingle} />
+        <ApodHero date={date} onDateChange={(d) => setUrl({ date: d })} onOpen={openSingle} />
 
         <SearchBar
           search={{ source, query }}

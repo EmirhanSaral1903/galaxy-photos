@@ -90,11 +90,16 @@ export async function fetchNasaItem(nasaId, signal) {
 export async function fetchApod(signal, date) {
   const params = new URLSearchParams({ api_key: API_KEY, thumbs: 'true' })
   if (date) params.set('date', date)
-  // APOD servisi bazen hiç yanıt vermeden asılı kalıyor; kısa bir süre sonra vazgeçip yedeğe geçiyoruz.
-  const timeout = AbortSignal.timeout(APOD_TIMEOUT_MS)
+  // APOD servisi bazen hiç yanıt vermeden asılı kalıyor; kısa bir süre sonra vazgeçiyoruz.
+  // Kullanıcının özellikle seçtiği bir tarih için biraz daha sabırlı davranıyoruz.
+  const timeout = AbortSignal.timeout(date ? APOD_TIMEOUT_MS * 3 : APOD_TIMEOUT_MS)
   const res = await fetch(`${APOD_API}?${params}`, {
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
+  if (res.status === 429) {
+    throw new Error('NASA APOD istek sınırı doldu (ücretsiz DEMO_KEY saatlik sınırı). Biraz sonra tekrar dene.')
+  }
+  if (res.status === 400 || res.status === 404) throw new Error('Bu tarih için APOD fotoğrafı bulunamadı.')
   if (!res.ok) throw new Error(`APOD alınamadı (HTTP ${res.status})`)
 
   const d = await res.json()

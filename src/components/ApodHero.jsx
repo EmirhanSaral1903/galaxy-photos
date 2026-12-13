@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchApod } from '../api/nasa'
+import { APOD_FIRST_DATE } from '../lib/urlState'
+import { formatTrDate, randomApodDate, todayIso } from '../lib/dates'
 
 // APOD gelene kadar (ya da hiç gelmezse) gösterilen sabit görsel. Adresleri index.html'de
 // önceden yükleniyor (preload); böylece sayfanın en büyük görseli (LCP) API'yi beklemeden çizilir.
@@ -28,18 +30,37 @@ const FALLBACK_HERO = {
 // Hero en fazla sayfa genişliği (1400px) kadar; index.html'deki preload ile aynı olmalı.
 const HERO_SIZES = '(max-width: 1440px) 100vw, 1400px'
 
-export default function ApodHero({ onOpen }) {
-  const [apod, setApod] = useState(null)
+
+/**
+ * Sayfanın üstündeki büyük görsel. Tarih seçilmemişse bugünün APOD'u (gelmezse sabit yedek),
+ * seçilmişse o günün APOD'u gösterilir. Tarih adreste tutulur: ?tarih=2003-05-14
+ */
+export default function ApodHero({ date, onDateChange, onOpen }) {
+  const key = date ?? 'bugun'
+  // Sonuç, hangi tarih için alındığıyla birlikte saklanır; tarih değişince eskisi görünmez.
+  const [result, setResult] = useState({ key: null })
+  const loading = result.key !== key
+  const apod = loading ? null : result.item
+  const error = loading ? null : result.error
   const item = apod ?? FALLBACK_HERO
 
   useEffect(() => {
     const controller = new AbortController()
-    // APOD gelirse yedeğin yerini alır; gelmezse yedek görsel zaten ekranda.
-    fetchApod(controller.signal)
-      .then(setApod)
-      .catch(() => {})
+    fetchApod(controller.signal, date ?? undefined)
+      .then((it) => setResult({ key, item: it }))
+      .catch((err) => {
+        // Bugünün fotoğrafı gelmezse sessizce yedekte kalırız; seçilen tarih gelmezse nedenini söyleriz.
+        if (!controller.signal.aborted) setResult({ key, error: date ? err.message : null })
+      })
     return () => controller.abort()
-  }, [])
+  }, [key, date])
+
+  let badge = apod ? `Günün fotoğrafı · ${formatTrDate(apod.date)}` : 'Öne çıkan görsel'
+  if (date) {
+    if (loading) badge = `${formatTrDate(date)} yükleniyor…`
+    else if (error) badge = `${formatTrDate(date)} · fotoğraf alınamadı` // Ekrandaki yedek görsel o günün değil.
+    else badge = `${formatTrDate(date)} tarihinin fotoğrafı`
+  }
 
   return (
     <section className="hero">
@@ -54,13 +75,75 @@ export default function ApodHero({ onOpen }) {
         fetchPriority="high"
       />
       <div className="hero__content">
-        <span className="hero__badge">{apod ? `Günün fotoğrafı · ${apod.date}` : 'Öne çıkan görsel'}</span>
+        <span className="hero__badge">{badge}</span>
+        {error && (
+          <p className="hero__error" role="alert">
+            {error}
+          </p>
+        )}
         <h1 className="hero__title">{item.title}</h1>
         <p className="hero__desc">{item.description}</p>
         <button className="btn btn--primary" onClick={() => onOpen(item)}>
-          Büyük görüntüle
+          {item.isVideo ? 'Videoyu aç' : 'Büyük görüntüle'}
         </button>
+
+        {/* key: geri/ileri tuşuyla tarih değişince kutudaki değer de güncellensin. */}
+        <DatePicker key={date ?? ''} date={date} onChange={onDateChange} />
       </div>
     </section>
+  )
+}
+
+function DatePicker({ date, onChange }) {
+  const [value, setValue] = useState(date ?? '')
+  const max = todayIso()
+
+  const submit = (e) => {
+    e.preventDefault()
+    if (value) onChange(value)
+  }
+
+  return (
+    <form className="hero__date" onSubmit={submit}>
+      <label htmlFor="apod-date">Doğduğun gün uzayda ne vardı?</label>
+      <div className="hero__date-row">
+        <input
+          id="apod-date"
+          type="date"
+          min={APOD_FIRST_DATE}
+          max={max}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          required
+        />
+        <button className="btn btn--small" type="submit">
+          Göster
+        </button>
+        <button
+          className="btn btn--small btn--ghost"
+          type="button"
+          onClick={() => {
+            const random = randomApodDate()
+            setValue(random)
+            onChange(random)
+          }}
+        >
+          🎲 Rastgele gün
+        </button>
+        {date && (
+          <button
+            className="btn btn--small btn--ghost"
+            type="button"
+            onClick={() => {
+              setValue('')
+              onChange(null)
+            }}
+          >
+            Bugüne dön
+          </button>
+        )}
+      </div>
+      <small>APOD arşivi 16 Haziran 1995'ten bugüne her gün için bir fotoğraf içerir.</small>
+    </form>
   )
 }

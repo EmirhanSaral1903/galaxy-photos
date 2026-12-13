@@ -9,6 +9,7 @@ describe('parseUrlState', () => {
       view: 'search',
       image: null,
       pair: null,
+      date: null,
     })
   })
 

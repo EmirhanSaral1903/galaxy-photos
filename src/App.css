@@ -698,3 +698,45 @@ main {
   font-size: 0.8rem;
   pointer-events: none;
 }
+
+/* ---------- APOD tarih seçici ---------- */
+.hero__date {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid #ffffff22;
+}
+.hero__date label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.hero__date-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.hero__date input {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #0009;
+  color: var(--text);
+  font: inherit;
+  color-scheme: dark;
+}
+.hero__date small {
+  display: block;
+  margin-top: 8px;
+  color: #c9cbe0;
+  font-size: 0.75rem;
+}
+.hero__error {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #2a0b0be6; /* Görselin üstünde okunabilsin diye koyu, yarı saydam */
+  border: 1px solid #ff6b6b66;
+  color: #ffc9c9;
+  font-size: 0.9rem;
+}
