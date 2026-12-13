@@ -64,7 +64,7 @@ describe('fetchApod hataları', () => {
     )
     vi.stubGlobal('fetch', fetchMock)
     const item = await fetchApod(undefined, '2003-05-14')
-    expect(fetchMock.mock.calls[0][0]).toContain('date=2003-05-14')
+    expect(fetchMock.mock.calls[0]?.[0]).toContain('date=2003-05-14')
     expect(item).toMatchObject({ id: 'apod-2003-05-14', isVideo: true, preview: 'https://img.youtube.com/x.jpg' })
     expect(item.sourceUrl).toBe('https://apod.nasa.gov/apod/ap030514.html')
   })

@@ -1,11 +1,28 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { TELESCOPES, defaultQuery } from '../data/telescopes'
 import { SOURCES } from '../api/sources'
+import type { SourceKey, View } from '../types'
 
-export default function SearchBar({ search, view, onSearch, onShowFavorites, onShowCompare, favoriteCount }) {
+export interface SearchState {
+  source: SourceKey
+  query: string
+}
+
+interface Props {
+  search: SearchState
+  view: View
+  onSearch: (search: SearchState) => void
+  onShowFavorites: () => void
+  onShowCompare: () => void
+  favoriteCount: number
+}
+
+const SOURCE_KEYS = Object.keys(SOURCES) as SourceKey[]
+
+export default function SearchBar({ search, view, onSearch, onShowFavorites, onShowCompare, favoriteCount }: Props) {
   const [text, setText] = useState('')
 
-  const submit = (e) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault()
     const q = text.trim()
     // ESA arşivlerinde boş arama "en yeniler" demek; NASA'da ise bir kelime gerekir.
@@ -18,11 +35,14 @@ export default function SearchBar({ search, view, onSearch, onShowFavorites, onS
         <select
           className="search__source"
           value={search.source}
-          onChange={(e) => onSearch({ source: e.target.value, query: text.trim() || defaultQuery(e.target.value) })}
+          onChange={(e) => {
+            const source = e.target.value as SourceKey
+            onSearch({ source, query: text.trim() || defaultQuery(source) })
+          }}
           aria-label="Arşiv"
         >
-          {Object.entries(SOURCES).map(([key, s]) => (
-            <option key={key} value={key}>{s.label}</option>
+          {SOURCE_KEYS.map((key) => (
+            <option key={key} value={key}>{SOURCES[key].label}</option>
           ))}
         </select>
         <input

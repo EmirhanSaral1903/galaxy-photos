@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { fetchEsaDetails } from '../api/esa'
+import { isAbortError } from '../lib/errors'
+import type { ImageItem, ItemDetails } from '../types'
 
 // Aynı görsel tekrar açılınca yeniden indirmemek için oturum boyunca saklanır.
-const cache = new Map()
+const cache = new Map<string, ItemDetails>()
 
 /**
  * ESA görsellerinin listede açıklaması yok; lightbox açılınca detay sayfasından tamamlar.
  * NASA görselleri zaten tam geldiği için olduğu gibi döner.
- * @returns {{ item: object, loadingDetails: boolean }}
  */
-export function useItemDetails(item) {
-  const [fetched, setFetched] = useState({}) // { [id]: details | null }
+export function useItemDetails(item: ImageItem): { item: ImageItem; loadingDetails: boolean } {
+  // Görsel kimliği → detaylar; null = getirilemedi.
+  const [fetched, setFetched] = useState<Record<string, ItemDetails | null>>({})
 
   const needsDetails = Boolean(item.esaSite)
   const details = cache.get(item.id) ?? fetched[item.id]
@@ -25,7 +27,7 @@ export function useItemDetails(item) {
       })
       .catch((err) => {
         // Detay gelmezse başlık ve görselle yetiniriz; "yükleniyor" durumundan çıkmak için null yaz.
-        if (err.name !== 'AbortError') setFetched((prev) => ({ ...prev, [item.id]: null }))
+        if (!isAbortError(err)) setFetched((prev) => ({ ...prev, [item.id]: null }))
       })
     return () => controller.abort()
   }, [item, needsDetails])

@@ -5,7 +5,18 @@ import { useState } from 'react'
  * Erişilebilirlik için kaydırma, görünmez bir <input type="range"> ile yapılır: fare, dokunma ve
  * klavye (← →) aynı anda desteklenir.
  */
-export default function CompareSlider({ before, after, beforeLabel, afterLabel, width, height, alt }) {
+interface Props {
+  /** Solda (çizginin altında) görünen görselin adresi. */
+  before: string
+  after: string
+  beforeLabel: string
+  afterLabel: string
+  width: number
+  height: number
+  alt: string
+}
+
+export default function CompareSlider({ before, after, beforeLabel, afterLabel, width, height, alt }: Props) {
   const [position, setPosition] = useState(50)
 
   return (

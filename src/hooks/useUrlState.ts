@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { buildUrlQuery, parseUrlState } from '../lib/urlState'
+import type { UrlState } from '../types'
+
+export type UpdateUrlState = (patch: Partial<UrlState>, options?: { replace?: boolean }) => void
 
 // Sayfa durumu adres çubuğunda tutulur; böylece bağlantı paylaşılabilir ve geri tuşu çalışır.
 const read = () => parseUrlState(window.location.search)
-const write = (state) => `${window.location.pathname}${buildUrlQuery(state)}`
+const write = (state: UrlState) => `${window.location.pathname}${buildUrlQuery(state)}`
 
 /**
- * @returns {[state, update]} update(patch, { replace }) — replace: true geçmişe yeni kayıt eklemez
+ * update(patch, { replace }) — replace: true geçmişe yeni kayıt eklemez
  * (lightbox içinde gezinme gibi küçük değişiklikler için).
  */
-export function useUrlState() {
+export function useUrlState(): [UrlState, UpdateUrlState] {
   const [state, setState] = useState(read)
 
   useEffect(() => {
@@ -18,7 +21,7 @@ export function useUrlState() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
-  const update = useCallback((patch, { replace = false } = {}) => {
+  const update = useCallback<UpdateUrlState>((patch, { replace = false } = {}) => {
     setState((prev) => {
       const next = { ...prev, ...patch }
       const url = write(next)

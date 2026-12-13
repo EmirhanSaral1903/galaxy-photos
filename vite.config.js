@@ -11,6 +11,6 @@ export default defineConfig(({ command, isPreview }) => ({
     // DOMParser gibi tarayıcı API'leri için.
     environment: 'jsdom',
     // Uçtan uca testler (e2e/) Playwright ile ayrı çalışır.
-    include: ['src/**/*.test.js'],
+    include: ['src/**/*.test.ts'],
   },
 }))

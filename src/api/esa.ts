@@ -3,9 +3,18 @@
 // `var images = [...]` olarak gömüyor ve CORS'a izin veriyorlar. Bu listeyi okuyoruz.
 // Görseller CC BY 4.0 lisanslı: kaynak (credit) gösterilmesi zorunlu.
 
+import type { EsaSiteKey, ImageItem, ItemDetails, SearchResult } from '../types'
+
 export const ESA_PAGE_SIZE = 50
 
-export const ESA_SITES = {
+interface EsaSite {
+  name: string
+  site: string
+  cdn: string
+  defaultCredit: string
+}
+
+export const ESA_SITES: Record<EsaSiteKey, EsaSite> = {
   webb: {
     name: 'ESA/Webb',
     site: 'https://esawebb.org',
@@ -20,17 +29,21 @@ export const ESA_SITES = {
   },
 }
 
-const field = (block, name) => block.match(new RegExp(`${name}:\\s*'((?:[^'\\\\]|\\\\.)*)'`))?.[1]
-const numField = (block, name) => Number(block.match(new RegExp(`${name}:\\s*(\\d+)`))?.[1]) || undefined
+const field = (block: string, name: string): string | undefined =>
+  block.match(new RegExp(`${name}:\\s*'((?:[^'\\\\]|\\\\.)*)'`))?.[1]
+const numField = (block: string, name: string): number | undefined =>
+  Number(block.match(new RegExp(`${name}:\\s*(\\d+)`))?.[1]) || undefined
 
 // JS dizesindeki kaçışları (\' gibi) ve HTML kodlarını (&amp; gibi) düz metne çevirir.
-const decode = (text = '') =>
-  new DOMParser().parseFromString(text.replace(/\\(.)/g, '$1'), 'text/html').body.textContent
+const decode = (text = ''): string =>
+  new DOMParser().parseFromString(text.replace(/\\(.)/g, '$1'), 'text/html').body.textContent ?? ''
 
-function toItem(siteKey, block) {
+/** Gömülü listedeki bir kaydı ortak biçime çevirir; kimliği olmayan bozuk kayıtlar için null. */
+function toItem(siteKey: EsaSiteKey, block: string): ImageItem | null {
   const { cdn, site, name, defaultCredit } = ESA_SITES[siteKey]
   const id = field(block, 'id')
-  const img = (size) => `${cdn}/archives/images/${size}/${id}.jpg`
+  if (!id) return null
+  const img = (size: string) => `${cdn}/archives/images/${size}/${id}.jpg`
   return {
     id: `${siteKey}-${id}`,
     esaId: id,
@@ -52,7 +65,12 @@ function toItem(siteKey, block) {
 }
 
 /** ESA arşivinde arama yapar. Sorgu boşsa en yeni görselleri getirir. */
-export async function searchEsa(siteKey, query, page = 1, signal) {
+export async function searchEsa(
+  siteKey: EsaSiteKey,
+  query: string,
+  page = 1,
+  signal?: AbortSignal,
+): Promise<SearchResult> {
   const { site } = ESA_SITES[siteKey]
   const path = page > 1 ? `/images/page/${page}/` : '/images/'
   const params = query ? `?${new URLSearchParams({ search: query })}` : ''
@@ -66,24 +84,24 @@ export async function searchEsa(siteKey, query, page = 1, signal) {
 }
 
 /** Arşiv sayfasının HTML'inden gömülü görsel listesini ve toplam sonuç sayısını çıkarır. */
-export function parseArchivePage(siteKey, html) {
+export function parseArchivePage(siteKey: EsaSiteKey, html: string): { items: ImageItem[]; total: number } {
   const list = html.match(/var images = \[([\s\S]*?)\];/)?.[1] ?? ''
   const items = (list.match(/\{[\s\S]*?\}/g) ?? [])
     .map((block) => toItem(siteKey, block))
-    .filter((i) => i.esaId)
+    .filter((i): i is ImageItem => i !== null)
   const total = Number(html.match(/Showing \d+ to \d+ of (\d+)/)?.[1]) || items.length
   return { items, total }
 }
 
 /** Detay sayfasından açıklama, tarih ve tam kaynak bilgisini çeker. */
-export async function fetchEsaDetails(item, signal) {
+export async function fetchEsaDetails(item: ImageItem, signal?: AbortSignal): Promise<ItemDetails> {
   const res = await fetch(item.sourceUrl, { signal })
   if (!res.ok) throw new Error(`Detaylar alınamadı (HTTP ${res.status})`)
   return parseDetails(await res.text(), item.credit)
 }
 
 /** Tek bir ESA görselini kimliğiyle, detaylarıyla birlikte getirir (paylaşılan bağlantılar için). */
-export async function fetchEsaItem(siteKey, esaId, signal) {
+export async function fetchEsaItem(siteKey: EsaSiteKey, esaId: string, signal?: AbortSignal): Promise<ImageItem> {
   const { site } = ESA_SITES[siteKey]
   const res = await fetch(`${site}/images/${encodeURIComponent(esaId)}/`, { signal })
   if (!res.ok) throw new Error(res.status === 404 ? 'Görsel bulunamadı' : `Görsel alınamadı (HTTP ${res.status})`)
@@ -94,23 +112,26 @@ export async function fetchEsaItem(siteKey, esaId, signal) {
   const size = html.match(/Size:\s*<\/th>\s*<td[^>]*>\s*(\d+) x (\d+)/)
   const block = `id: '${esaId}', title: '${title.replace(/'/g, "\\'")}', width: ${size?.[1] ?? 0}, height: ${size?.[2] ?? 0}`
   const item = toItem(siteKey, block)
+  if (!item) throw new Error('Görsel bulunamadı')
   return { ...item, ...parseDetails(html, item.credit) }
 }
 
 /** Detay sayfasının HTML'inden açıklama, kaynak ve yayın tarihini çıkarır. */
-export function parseDetails(html, fallbackCredit) {
+export function parseDetails(html: string, fallbackCredit: string): ItemDetails {
   // Açıklama, görsel bloğunun betiğinden sonra başlayıp "Credit:" etiketine kadar sürüyor.
   const descHtml = html.match(/<\/script>\s*((?:(?!<\/script>)[\s\S])*?)<strong>Credit:<\/strong>/)?.[1]
   const creditHtml = html.match(/<div class="credit">([\s\S]*?)<\/div>/)?.[1]
   const dateText = html.match(/Release date:\s*<\/th>\s*<td[^>]*>\s*([^<]+?)\s*</)?.[1]
 
-  const toText = (h) => {
+  const toText = (h: string): string => {
     const doc = new DOMParser().parseFromString(h, 'text/html')
     // Paragraflar arasında boş satır kalsın.
-    return [...doc.querySelectorAll('p')]
-      .map((p) => p.textContent.trim())
-      .filter(Boolean)
-      .join('\n\n') || doc.body.textContent.trim()
+    return (
+      [...doc.querySelectorAll('p')]
+        .map((p) => (p.textContent ?? '').trim())
+        .filter(Boolean)
+        .join('\n\n') || (doc.body.textContent ?? '').trim()
+    )
   }
 
   return {
@@ -121,7 +142,7 @@ export function parseDetails(html, fallbackCredit) {
 }
 
 // "23 October 2024, 17:00" → "2024-10-23"
-function parseEnglishDate(text) {
+function parseEnglishDate(text: string): string | undefined {
   const d = new Date(`${text.split(',')[0]} UTC`)
   return Number.isNaN(d.getTime()) ? undefined : d.toISOString().slice(0, 10)
 }

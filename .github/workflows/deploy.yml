@@ -29,6 +29,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
       # Testler geçmezse sonraki adımlara geçilmez, bozuk sürüm yayınlanmaz.
       - run: npm test
       - run: npm run build

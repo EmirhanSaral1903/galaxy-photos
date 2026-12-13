@@ -4,7 +4,7 @@ import archivePage from './fixtures/esaArchivePage.html?raw'
 import detailPage from './fixtures/esaDetailPage.html?raw'
 
 const fixtures = { 'esaArchivePage.html': archivePage, 'esaDetailPage.html': detailPage }
-const fixture = (name) => fixtures[name]
+const fixture = (name: keyof typeof fixtures) => fixtures[name]
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -20,7 +20,7 @@ describe('parseArchivePage', () => {
   })
 
   it('kaçışlı tırnakları ve HTML kodlarını çözer', () => {
-    expect(items[1].title).toBe("Webb's view of a spiral & its lens")
+    expect(items[1]?.title).toBe("Webb's view of a spiral & its lens")
   })
 
   it('görsel adreslerini, boyutları, kaynak ve lisans bilgisini doldurur', () => {
@@ -64,7 +64,7 @@ describe('searchEsa', () => {
 
     const result = await searchEsa('hubble', 'crab nebula', 2)
 
-    expect(fetchMock.mock.calls[0][0]).toBe('https://esahubble.org/images/page/2/?search=crab+nebula')
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://esahubble.org/images/page/2/?search=crab+nebula')
     expect(result.hasMore).toBe(true) // 2 × 50 < 339
   })
 

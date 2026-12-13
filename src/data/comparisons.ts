@@ -1,7 +1,19 @@
 // Aynı gök cisminin Hubble (görünür ışık) ve Webb (kızılötesi) görüntüleri.
 // ESA/Webb bu çiftleri aynı kare ve aynı piksel boyutunda yayınlıyor; bu yüzden üst üste
 // konduklarında birebir hizalanıyorlar. Kimlikler esawebb.org/images/<id>/ sayfalarına karşılık gelir.
-export const COMPARISONS = [
+/** Webb ve Hubble'ın aynı gök cismini gösteren, piksel piksel hizalı iki görseli. */
+export interface Comparison {
+  id: string
+  title: string
+  note: string
+  /** esawebb.org görsel kimlikleri. */
+  webb: string
+  hubble: string
+  width: number
+  height: number
+}
+
+export const COMPARISONS: Comparison[] = [
   {
     id: 'westerlund-2',
     title: 'Westerlund 2 yıldız kümesi',
@@ -95,4 +107,4 @@ export const COMPARISONS = [
 ]
 
 const CDN = 'https://cdn.esawebb.org/archives/images'
-export const comparisonImage = (esaId, size = 'screen') => `${CDN}/${size}/${esaId}.jpg`
+export const comparisonImage = (esaId: string, size = 'screen'): string => `${CDN}/${size}/${esaId}.jpg`

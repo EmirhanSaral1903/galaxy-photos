@@ -1,8 +1,14 @@
 import { COMPARISONS, comparisonImage } from '../data/comparisons'
 import CompareSlider from './CompareSlider'
 
-export default function CompareView({ pairId, onSelect }) {
+interface Props {
+  pairId: string | null
+  onSelect: (pairId: string) => void
+}
+
+export default function CompareView({ pairId, onSelect }: Props) {
   const pair = COMPARISONS.find((c) => c.id === pairId) ?? COMPARISONS[0]
+  if (!pair) return null
 
   return (
     <section className="compare-view">

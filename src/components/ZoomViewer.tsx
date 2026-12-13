@@ -1,14 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
+import type OpenSeadragon from 'openseadragon'
 import { zoomSourceFor } from '../lib/zoomSource'
+import type { ImageItem } from '../types'
+
+interface Props {
+  item: ImageItem
+  onClose: () => void
+}
+
+// OpenSeadragon'un tek görsel ({type:'image'}) ve Zoomify kaynakları tip tanımlarında eksik.
+type OptionsTileSource = OpenSeadragon.Options['tileSources']
+type OpenTileSource = Parameters<OpenSeadragon.Viewer['open']>[0]
 
 /**
  * Tam ekran derin yakınlaştırma (OpenSeadragon). Kütüphane ~200 KB olduğu için sadece
  * bu görüntüleyici açıldığında indirilir; ana sayfanın açılış hızını etkilemez.
  */
-export default function ZoomViewer({ item, onClose }) {
-  const containerRef = useRef(null)
-  const viewerRef = useRef(null)
-  const [status, setStatus] = useState('loading') // loading | ready | error
+export default function ZoomViewer({ item, onClose }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const viewerRef = useRef<OpenSeadragon.Viewer | null>(null)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
   useEffect(() => {
     const source = zoomSourceFor(item)
@@ -18,7 +29,7 @@ export default function ZoomViewer({ item, onClose }) {
       if (cancelled || !containerRef.current || !source) return
       const viewer = OpenSeadragon({
         element: containerRef.current,
-        tileSources: source.kind === 'tiles' ? source.tileSource : { type: 'image', url: source.url },
+        tileSources: (source.kind === 'tiles' ? source.tileSource : { type: 'image', url: source.url }) as unknown as OptionsTileSource,
         // ESA'nın sunucusu CORS'a izin veriyor: hızlı WebGL çizici kullanılabilir.
         // NASA'nınki izin vermiyor: WebGL "kirli" görseli çizemez, canvas çiziciye geçiyoruz.
         ...(source.kind === 'tiles'
@@ -34,7 +45,7 @@ export default function ZoomViewer({ item, onClose }) {
       viewer.addOnceHandler('open', () => setStatus('ready'))
       // Döşemeler yoksa (nadiren) ekrandaki büyük sürüme geri düş.
       viewer.addOnceHandler('open-failed', () => {
-        if (source.kind === 'tiles' && item.preview) viewer.open({ type: 'image', url: item.preview })
+        if (source.kind === 'tiles' && item.preview) viewer.open({ type: 'image', url: item.preview } as unknown as OpenTileSource)
         else setStatus('error')
       })
       viewerRef.current = viewer
@@ -48,7 +59,7 @@ export default function ZoomViewer({ item, onClose }) {
   }, [item])
 
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopImmediatePropagation() // Arkadaki lightbox kapanmasın, sadece yakınlaştırma kapansın.
         onClose()
@@ -59,7 +70,7 @@ export default function ZoomViewer({ item, onClose }) {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
 
-  const zoom = (factor) => {
+  const zoom = (factor: number) => {
     const viewport = viewerRef.current?.viewport
     if (!viewport) return
     viewport.zoomBy(factor)

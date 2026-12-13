@@ -6,18 +6,27 @@
 
 export const MAX_SINGLE_IMAGE_BYTES = 15 * 1024 * 1024
 
-const ESA_CDN = {
+import type { EsaSiteKey, ImageItem } from '../types'
+
+const ESA_CDN: Record<EsaSiteKey, string> = {
   webb: 'https://cdn.esawebb.org',
   hubble: 'https://cdn.esahubble.org',
 }
 
-/**
- * @returns {{ kind: 'tiles', tileSource: object } | { kind: 'image', url: string } | null}
- */
-export function zoomSourceFor(item) {
+/** OpenSeadragon'un Zoomify döşeme kaynağı tanımı. */
+export interface ZoomifyTileSource {
+  type: 'zoomifytileservice'
+  width: number
+  height: number
+  tilesUrl: string
+}
+
+export type ZoomSource = { kind: 'tiles'; tileSource: ZoomifyTileSource } | { kind: 'image'; url: string }
+
+export function zoomSourceFor(item: ImageItem): ZoomSource | null {
   if (item.isVideo) return null
 
-  if (item.esaSite && item.width && item.height) {
+  if (item.esaSite && item.esaId && item.width && item.height) {
     return {
       kind: 'tiles',
       tileSource: {
@@ -30,7 +39,7 @@ export function zoomSourceFor(item) {
   }
 
   const original = item.original
-  const isRaster = /\.(jpe?g|png|webp)$/i.test(original ?? '')
+  const isRaster = /\.(jpe?g|png|webp)$/i.test(original)
   if (isRaster && item.originalBytes && item.originalBytes <= MAX_SINGLE_IMAGE_BYTES) {
     return { kind: 'image', url: original }
   }

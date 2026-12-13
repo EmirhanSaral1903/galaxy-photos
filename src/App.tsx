@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ApodHero from './components/ApodHero'
-import SearchBar from './components/SearchBar'
+import SearchBar, { type SearchState } from './components/SearchBar'
 import Gallery from './components/Gallery'
 import Lightbox from './components/Lightbox'
 import CompareView from './components/CompareView'
@@ -8,6 +8,7 @@ import { useImageSearch } from './hooks/useImageSearch'
 import { useFavorites } from './hooks/useFavorites'
 import { useUrlState } from './hooks/useUrlState'
 import { useSharedItem } from './hooks/useSharedItem'
+import type { ImageItem } from './types'
 import './App.css'
 
 const DEFAULT_TITLE = 'Uzay Galerisi · NASA ve teleskop fotoğrafları'
@@ -22,7 +23,7 @@ export default function App() {
   const visibleItems = view === 'favorites' ? favorites : results.items
 
   // Lightbox hangi listeden açıldıysa ← → ile o listede gezinir (galeri, favoriler ya da tek görsel).
-  const [viewerList, setViewerList] = useState([])
+  const [viewerList, setViewerList] = useState<ImageItem[]>([])
   const listIndex = imageId ? viewerList.findIndex((i) => i.id === imageId) : -1
   // Liste ilk yüklemede henüz yoksa görünen listede de ara (ör. sayfa yenilendiğinde).
   const fallbackIndex = listIndex === -1 && imageId ? visibleItems.findIndex((i) => i.id === imageId) : -1
@@ -30,14 +31,14 @@ export default function App() {
   const index = listIndex !== -1 ? listIndex : fallbackIndex
   // Hiçbir listede yoksa paylaşılan bağlantıdır: görseli kaynağından getir.
   const shared = useSharedItem(imageId, index !== -1)
-  const current = index !== -1 ? list[index] : shared.item
+  const current = (index !== -1 ? list[index] : shared.item) ?? null
 
   // Sekme başlığı açık görseli gösterir (yer imleri ve tarayıcı geçmişi için).
   useEffect(() => {
     document.title = current ? `${current.title} · Uzay Galerisi` : DEFAULT_TITLE
   }, [current])
 
-  const handleSearch = (next) => setUrl({ ...next, view: 'search', image: null })
+  const handleSearch = (next: SearchState) => setUrl({ ...next, view: 'search', image: null })
 
   // Lightbox uygulama içinden açıldıysa geçmişe bir kayıt ekledik; kapatırken o kaydı geri alırız.
   // Böylece telefonda "geri" tuşu lightbox'ı kapatır, siteden çıkmaz.
@@ -47,24 +48,26 @@ export default function App() {
   }, [imageId])
 
   const open = useCallback(
-    (item, fromList) => {
+    (item: ImageItem, fromList: ImageItem[]) => {
       setViewerList(fromList)
       openedInAppRef.current = true
       setUrl({ image: item.id })
     },
     [setUrl],
   )
-  const openFromList = useCallback((item) => open(item, visibleItems), [open, visibleItems])
-  const openSingle = useCallback((item) => open(item, [item]), [open])
+  const openFromList = useCallback((item: ImageItem) => open(item, visibleItems), [open, visibleItems])
+  const openSingle = useCallback((item: ImageItem) => open(item, [item]), [open])
   const closeViewer = useCallback(() => {
     if (openedInAppRef.current) window.history.back()
     else setUrl({ image: null }, { replace: true }) // Paylaşılan bağlantıyla gelindiyse geri gidecek yer yok.
   }, [setUrl])
 
   const canNavigate = index !== -1 && list.length > 1
-  const step = (delta) => () => {
+  const step = (delta: number) => () => {
+    const next = list[(index + delta + list.length) % list.length]
+    if (!next) return
     setViewerList(list)
-    setUrl({ image: list[(index + delta + list.length) % list.length].id }, { replace: true })
+    setUrl({ image: next.id }, { replace: true })
   }
 
   return (

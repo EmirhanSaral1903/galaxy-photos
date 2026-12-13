@@ -1,9 +1,17 @@
 import { useEffect, useRef } from 'react'
+import type { ImageItem } from '../types'
 
 // Masonry sütun genişliğine göre tarayıcının doğru boyutu seçmesi için (bkz. App.css .masonry).
 const CARD_SIZES = '(max-width: 600px) 100vw, (max-width: 900px) 50vw, (max-width: 1300px) 33vw, 340px'
 
-function ImageCard({ item, favorite, onOpen, onToggleFavorite }) {
+interface CardProps {
+  item: ImageItem
+  favorite: boolean
+  onOpen: (item: ImageItem) => void
+  onToggleFavorite: (item: ImageItem) => void
+}
+
+function ImageCard({ item, favorite, onOpen, onToggleFavorite }: CardProps) {
   // Boyutu biliniyorsa yer önceden ayrılır; görseller yüklenirken sayfa zıplamaz (CLS).
   const ratio = item.width && item.height ? `${item.width} / ${item.height}` : undefined
   return (
@@ -49,6 +57,17 @@ function SkeletonGrid() {
   )
 }
 
+interface Props {
+  items: ImageItem[]
+  loading?: boolean
+  slow?: boolean
+  hasMore?: boolean
+  onLoadMore?: () => void
+  onOpen: (item: ImageItem) => void
+  isFavorite: (id: string) => boolean
+  onToggleFavorite: (item: ImageItem) => void
+}
+
 /** Masonry ızgara. Sona yaklaşıldığında onLoadMore çağrılarak sonsuz kaydırma sağlanır. */
 export default function Gallery({
   items,
@@ -59,14 +78,16 @@ export default function Gallery({
   onOpen,
   isFavorite,
   onToggleFavorite,
-}) {
-  const sentinelRef = useRef(null)
+}: Props) {
+  const sentinelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const el = sentinelRef.current
     if (!el || !hasMore || !onLoadMore) return
     const observer = new IntersectionObserver(
-      ([entry]) => entry.isIntersecting && onLoadMore(),
+      ([entry]) => {
+        if (entry?.isIntersecting) onLoadMore()
+      },
       { rootMargin: '800px' },
     )
     observer.observe(el)

@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { fetchApod } from '../api/nasa'
 import { APOD_FIRST_DATE } from '../lib/urlState'
 import { formatTrDate, randomApodDate, todayIso } from '../lib/dates'
+import { errorMessage } from '../lib/errors'
+import type { ImageItem } from '../types'
 
 // APOD gelene kadar (ya da hiç gelmezse) gösterilen sabit görsel. Adresleri index.html'de
 // önceden yükleniyor (preload); böylece sayfanın en büyük görseli (LCP) API'yi beklemeden çizilir.
 // Kaynak: https://images.nasa.gov/details/carina_nebula (NASA, kamu malı)
 const NASA_IMG = 'https://images-assets.nasa.gov/image/carina_nebula/carina_nebula'
-const FALLBACK_HERO = {
+const FALLBACK_HERO: ImageItem = {
   id: 'carina_nebula',
   title: 'James Webb Space Telescope NIRCam Image of the “Cosmic Cliffs” in Carina Nebula',
   description:
@@ -35,10 +37,23 @@ const HERO_SIZES = '(max-width: 1440px) 100vw, 1400px'
  * Sayfanın üstündeki büyük görsel. Tarih seçilmemişse bugünün APOD'u (gelmezse sabit yedek),
  * seçilmişse o günün APOD'u gösterilir. Tarih adreste tutulur: ?tarih=2003-05-14
  */
-export default function ApodHero({ date, onDateChange, onOpen }) {
+interface Props {
+  /** YYYY-MM-DD; null = bugün. */
+  date: string | null
+  onDateChange: (date: string | null) => void
+  onOpen: (item: ImageItem) => void
+}
+
+interface ApodResult {
+  key: string | null
+  item?: ImageItem
+  error?: string | null
+}
+
+export default function ApodHero({ date, onDateChange, onOpen }: Props) {
   const key = date ?? 'bugun'
   // Sonuç, hangi tarih için alındığıyla birlikte saklanır; tarih değişince eskisi görünmez.
-  const [result, setResult] = useState({ key: null })
+  const [result, setResult] = useState<ApodResult>({ key: null })
   const loading = result.key !== key
   const apod = loading ? null : result.item
   const error = loading ? null : result.error
@@ -50,12 +65,12 @@ export default function ApodHero({ date, onDateChange, onOpen }) {
       .then((it) => setResult({ key, item: it }))
       .catch((err) => {
         // Bugünün fotoğrafı gelmezse sessizce yedekte kalırız; seçilen tarih gelmezse nedenini söyleriz.
-        if (!controller.signal.aborted) setResult({ key, error: date ? err.message : null })
+        if (!controller.signal.aborted) setResult({ key, error: date ? errorMessage(err) : null })
       })
     return () => controller.abort()
   }, [key, date])
 
-  let badge = apod ? `Günün fotoğrafı · ${formatTrDate(apod.date)}` : 'Öne çıkan görsel'
+  let badge = apod?.date ? `Günün fotoğrafı · ${formatTrDate(apod.date)}` : 'Öne çıkan görsel'
   if (date) {
     if (loading) badge = `${formatTrDate(date)} yükleniyor…`
     else if (error) badge = `${formatTrDate(date)} · fotoğraf alınamadı` // Ekrandaki yedek görsel o günün değil.
@@ -94,11 +109,16 @@ export default function ApodHero({ date, onDateChange, onOpen }) {
   )
 }
 
-function DatePicker({ date, onChange }) {
+interface DatePickerProps {
+  date: string | null
+  onChange: (date: string | null) => void
+}
+
+function DatePicker({ date, onChange }: DatePickerProps) {
   const [value, setValue] = useState(date ?? '')
   const max = todayIso()
 
-  const submit = (e) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault()
     if (value) onChange(value)
   }

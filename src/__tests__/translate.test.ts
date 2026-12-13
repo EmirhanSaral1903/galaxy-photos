@@ -28,7 +28,7 @@ describe('splitIntoChunks', () => {
 })
 
 describe('translateItem', () => {
-  const ok = (text) =>
+  const ok = (text: string) =>
     new Response(JSON.stringify({ responseStatus: 200, responseData: { translatedText: text } }))
 
   beforeEach(() => localStorage.clear())

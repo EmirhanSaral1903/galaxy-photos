@@ -1,25 +1,36 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useItemDetails } from '../hooks/useItemDetails'
-import { useTranslation } from '../hooks/useTranslation'
+import { useTranslation, type TranslationState } from '../hooks/useTranslation'
 import { zoomSourceFor } from '../lib/zoomSource'
+import type { ImageItem } from '../types'
 
 // Yakınlaştırıcı (ve OpenSeadragon) sadece ihtiyaç olduğunda indirilir.
 const ZoomViewer = lazy(() => import('./ZoomViewer'))
 
 /** Tam ekran görüntüleyici. Esc kapatır, ← → ile önceki/sonraki görsele geçilir. */
-export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favorite, onToggleFavorite }) {
+interface Props {
+  item: ImageItem
+  onClose: () => void
+  /** Listede önceki/sonraki görsel yoksa verilmez ve ok düğmesi gizlenir. */
+  onPrev?: (() => void) | undefined
+  onNext?: (() => void) | undefined
+  favorite: boolean
+  onToggleFavorite: (item: ImageItem) => void
+}
+
+export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favorite, onToggleFavorite }: Props) {
   const { item, loadingDetails } = useItemDetails(baseItem)
   const translation = useTranslation(item)
   const showTr = translation.status === 'done' && translation.showTranslated
   const title = showTr ? translation.result.title : item.title
   const description = showTr ? translation.result.description : item.description
   // Hangi görsel için yakınlaştırma açık; başka görsele geçince kendiliğinden kapanır.
-  const [zoomId, setZoomId] = useState(null)
+  const [zoomId, setZoomId] = useState<string | null>(null)
   const zoomOpen = zoomId === item.id
   const canZoom = Boolean(zoomSourceFor(item))
 
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (zoomOpen) return // Yakınlaştırma açıkken tuşları o yönetir.
       if (e.key === 'Escape') onClose()
       if (e.key === 'ArrowLeft') onPrev?.()
@@ -122,8 +133,13 @@ function ShareButton() {
   )
 }
 
-function TranslateControl({ translation, disabled }) {
-  const { status, showTranslated, error, translate, toggle } = translation
+interface TranslateControlProps {
+  translation: TranslationState & { translate: () => void; toggle: () => void }
+  disabled: boolean
+}
+
+function TranslateControl({ translation, disabled }: TranslateControlProps) {
+  const { status, showTranslated, translate, toggle } = translation
 
   return (
     <div className="translate">
@@ -143,7 +159,7 @@ function TranslateControl({ translation, disabled }) {
       )}
       {status === 'error' && (
         <>
-          <span className="translate__status translate__status--error">{error}</span>
+          <span className="translate__status translate__status--error">{translation.error}</span>
           <button className="btn btn--small" onClick={translate}>Tekrar dene</button>
         </>
       )}

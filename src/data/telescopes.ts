@@ -2,7 +2,15 @@
 // Webb ve Hubble, ESA'nın seçilmiş bilim görselleri arşivinden gelir (boş sorgu = en yeniler).
 // Diğerleri NASA kütüphanesinden; sorgular, teleskobun kendi fotoğrafları yerine
 // çektiği görüntüleri getirecek şekilde seçildi.
-export const TELESCOPES = [
+import type { SourceKey } from '../types'
+
+export interface Telescope {
+  label: string
+  source: SourceKey
+  query: string
+}
+
+export const TELESCOPES: Telescope[] = [
   { label: 'Hepsi', source: 'nasa', query: 'galaxy nebula' },
   { label: 'James Webb', source: 'webb', query: '' },
   { label: 'Hubble', source: 'hubble', query: '' },
@@ -12,4 +20,4 @@ export const TELESCOPES = [
 ]
 
 /** Bir arşivin boş kutuyla seçildiğinde kullandığı varsayılan sorgu. */
-export const defaultQuery = (source) => TELESCOPES.find((t) => t.source === source)?.query ?? ''
+export const defaultQuery = (source: SourceKey): string => TELESCOPES.find((t) => t.source === source)?.query ?? ''
