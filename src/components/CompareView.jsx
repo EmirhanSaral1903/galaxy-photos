@@ -33,20 +33,20 @@ export default function CompareView({ pairId, onSelect }) {
         CSA (CC BY 4.0)
       </p>
 
-      <div className="compare-view__list" role="list">
+      <ul className="compare-view__list" aria-label="Karşılaştırma çiftleri">
         {COMPARISONS.map((c) => (
-          <button
-            key={c.id}
-            role="listitem"
-            className={`compare-thumb ${c.id === pair.id ? 'is-active' : ''}`}
-            onClick={() => onSelect(c.id)}
-            aria-current={c.id === pair.id}
-          >
-            <img src={comparisonImage(c.webb, 'thumb300y')} alt="" loading="lazy" />
-            <span>{c.title}</span>
-          </button>
+          <li key={c.id}>
+            <button
+              className={`compare-thumb ${c.id === pair.id ? 'is-active' : ''}`}
+              onClick={() => onSelect(c.id)}
+              aria-current={c.id === pair.id}
+            >
+              <img src={comparisonImage(c.webb, 'thumb300y')} alt="" loading="lazy" />
+              <span>{c.title}</span>
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   )
 }
