@@ -4,13 +4,13 @@
 // Bu yüzden metni cümle sınırlarından parçalıyor ve sonuçları tarayıcıda saklıyoruz.
 
 const API = 'https://api.mymemory.translated.net/get'
-const MAX_CHUNK = 450
+export const MAX_CHUNK = 450
 const CACHE_PREFIX = 'uzay-galerisi:ceviri:'
 
 export class QuotaError extends Error {}
 
 /** Metni, cümleleri bölmeden en fazla MAX_CHUNK karakterlik parçalara ayırır. */
-function chunk(text) {
+export function splitIntoChunks(text) {
   const sentences = text.split(/(?<=[.!?])\s+/)
   const chunks = []
   let current = ''
@@ -49,7 +49,7 @@ async function translateText(text, signal) {
   for (const paragraph of paragraphs) {
     const parts = []
     // Sırayla gönderiyoruz; ücretsiz servisi aynı anda çok istekle yormamak için.
-    for (const piece of chunk(paragraph)) parts.push(await translateChunk(piece, signal))
+    for (const piece of splitIntoChunks(paragraph)) parts.push(await translateChunk(piece, signal))
     translated.push(parts.join(' '))
   }
   return translated.join('\n\n')

@@ -23,7 +23,7 @@ main {
   border-color: var(--accent);
 }
 .btn--primary {
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  background: linear-gradient(135deg, var(--accent-strong), var(--accent-2-strong));
   border-color: transparent;
   color: #fff;
 }
@@ -73,10 +73,8 @@ main {
   align-items: flex-end;
   background: var(--surface);
 }
-.hero--loading {
-  animation: pulse 1.5s ease-in-out infinite;
-}
 .hero__bg {
+  animation: fade 0.5s;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -156,8 +154,8 @@ main {
   color: var(--text);
 }
 .chip[aria-selected='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   color: #fff;
 }
 .chip--fav {
@@ -421,11 +419,6 @@ main {
     opacity: 0;
   }
 }
-@keyframes pulse {
-  50% {
-    opacity: 0.6;
-  }
-}
 
 /* ---------- Arşiv seçici ve ESA eklemeleri ---------- */
 .search__source {
@@ -492,7 +485,7 @@ main {
 
 /* ---------- Webb vs Hubble karşılaştırma ---------- */
 .chip--compare[aria-selected='true'] {
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  background: linear-gradient(135deg, var(--accent-strong), var(--accent-2-strong));
   border-color: transparent;
   color: #fff;
 }
@@ -615,4 +608,39 @@ main {
 }
 .compare-thumb:hover {
   border-color: var(--border);
+}
+
+/* ---------- Yükleme durumları ---------- */
+.card--skeleton {
+  background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card--skeleton,
+  .spinner,
+  .hero__bg {
+    animation: none;
+  }
+}
+.message--slow {
+  padding: 10px 0 30px;
+  font-size: 0.9rem;
+}
+.message--error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.message--error p {
+  margin: 0;
 }

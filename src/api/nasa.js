@@ -5,6 +5,8 @@ const IMAGES_API = 'https://images-api.nasa.gov'
 const APOD_API = 'https://api.nasa.gov/planetary/apod'
 
 export const PAGE_SIZE = 30
+// APOD bu sürede yanıt vermezse hero yedek görsele geçer (yedek paralel indirildiği için hazırdır).
+const APOD_TIMEOUT_MS = 4000
 
 // Bazı NASA bağlantıları http ile geliyor; karışık içerik uyarısı almamak için https'e çeviriyoruz.
 const toHttps = (url) => url?.replace(/^http:\/\//, 'https://')
@@ -25,6 +27,8 @@ function normalizeSearchItem(item) {
   const large = byName('large') ?? medium
   const original = links.find((l) => l.rel === 'canonical')?.href ?? byName('orig') ?? large
   const canonical = links.find((l) => l.rel === 'canonical')
+  // Orijinalin boyutu bazen yazılmıyor; o zaman en azından oranı bilmek için başka bir sürümün boyutunu al.
+  const sized = canonical?.width && canonical?.height ? canonical : links.find((l) => l.width && l.height)
 
   return {
     id: data.nasa_id,
@@ -35,9 +39,13 @@ function normalizeSearchItem(item) {
     thumb: toHttps(thumb),
     preview: toHttps(large),
     card: toHttps(medium),
+    // NASA'nın küçük sürümü ~640, orta sürümü ~1280 piksel; tarayıcı ekrana uygun olanı seçer.
+    cardSrcSet: byName('small') && byName('medium')
+      ? `${toHttps(byName('small'))} 640w, ${toHttps(byName('medium'))} 1280w`
+      : undefined,
     original: toHttps(original),
-    width: canonical?.width,
-    height: canonical?.height,
+    width: sized?.width,
+    height: sized?.height,
     source: 'NASA Image Library',
     sourceUrl: `https://images.nasa.gov/details/${encodeURIComponent(data.nasa_id)}`,
   }
@@ -81,8 +89,8 @@ export async function fetchNasaItem(nasaId, signal) {
 export async function fetchApod(signal, date) {
   const params = new URLSearchParams({ api_key: API_KEY, thumbs: 'true' })
   if (date) params.set('date', date)
-  // APOD servisi bazen hiç yanıt vermeden asılı kalıyor; 8 sn sonra vazgeçip yedeğe geçiyoruz.
-  const timeout = AbortSignal.timeout(8000)
+  // APOD servisi bazen hiç yanıt vermeden asılı kalıyor; kısa bir süre sonra vazgeçip yedeğe geçiyoruz.
+  const timeout = AbortSignal.timeout(APOD_TIMEOUT_MS)
   const res = await fetch(`${APOD_API}?${params}`, {
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })

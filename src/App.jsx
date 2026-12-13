@@ -88,7 +88,12 @@ export default function App() {
             {view === 'search' && results.total > 0 && (
               <p className="results__count">{results.total.toLocaleString('tr-TR')} görsel bulundu</p>
             )}
-            {view === 'search' && results.error && <p className="message message--error">{results.error}</p>}
+            {view === 'search' && results.error && (
+              <div className="message message--error" role="alert">
+                <p>{results.error}</p>
+                <button className="btn btn--small" onClick={results.retry}>Tekrar dene</button>
+              </div>
+            )}
             {view === 'search' && !results.loading && !results.error && results.items.length === 0 && (
               <p className="message">Sonuç bulunamadı. Farklı (İngilizce) bir kelime ya da başka bir arşiv dene.</p>
             )}
@@ -99,6 +104,7 @@ export default function App() {
             <Gallery
               items={visibleItems}
               loading={view === 'search' && results.loading}
+              slow={results.slow}
               hasMore={view === 'search' && results.hasMore}
               onLoadMore={results.loadMore}
               onOpen={openFromList}

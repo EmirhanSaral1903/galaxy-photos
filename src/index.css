@@ -7,6 +7,9 @@
   --muted: #9095b0;
   --accent: #7c8cff;
   --accent-2: #c48bff;
+  /* Beyaz yazının üzerinde durduğu dolgu renkleri: WCAG AA için en az 4.5:1 kontrast. */
+  --accent-strong: #4f5ee8;
+  --accent-2-strong: #8a4fd6;
   --gold: #ffcf5a;
   --radius: 14px;
 

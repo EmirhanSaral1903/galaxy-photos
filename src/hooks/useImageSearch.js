@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { searchSource } from '../api/sources'
 
+// Bu süreden uzun süren isteklerde kullanıcıya "arşiv yavaş" bilgisi gösterilir.
+export const SLOW_AFTER_MS = 5000
+
 /**
  * Seçili kaynakta (NASA, ESA/Webb, ESA/Hubble) sayfa sayfa sonuç biriktirir.
  * Kaynak ya da sorgu değişince listeyi sıfırlar ve devam eden eski isteği iptal eder.
@@ -15,7 +18,9 @@ export function useImageSearch(source, query) {
   const [total, setTotal] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
+  const [slow, setSlow] = useState(false)
+  // Hata, hangi sayfa yüklenirken oluştuysa "Tekrar dene" o sayfayı yeniden ister.
+  const [error, setError] = useState(null) // { message, page } | null
   const controllerRef = useRef(null)
 
   const load = useCallback(async (src, q, pageToLoad) => {
@@ -24,7 +29,9 @@ export function useImageSearch(source, query) {
     controllerRef.current = controller
 
     setLoading(true)
+    setSlow(false)
     setError(null)
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS)
     try {
       const result = await searchSource(src, q, pageToLoad, controller.signal)
       setItems((prev) => {
@@ -38,9 +45,13 @@ export function useImageSearch(source, query) {
       setHasMore(result.hasMore)
       setPage(pageToLoad)
     } catch (err) {
-      if (err.name !== 'AbortError') setError(err.message)
+      if (err.name !== 'AbortError') setError({ message: err.message, page: pageToLoad })
     } finally {
-      if (controllerRef.current === controller) setLoading(false)
+      clearTimeout(slowTimer)
+      if (controllerRef.current === controller) {
+        setLoading(false)
+        setSlow(false)
+      }
     }
   }, [])
 
@@ -50,8 +61,13 @@ export function useImageSearch(source, query) {
   }, [source, query, load])
 
   const loadMore = useCallback(() => {
-    if (!loading && hasMore) load(source, query, page + 1)
-  }, [loading, hasMore, load, source, query, page])
+    // Hata varken sonsuz kaydırma isteği tekrar tekrar göndermesin; kullanıcı "Tekrar dene"ye basar.
+    if (!loading && !error && hasMore) load(source, query, page + 1)
+  }, [loading, error, hasMore, load, source, query, page])
+
+  const retry = useCallback(() => {
+    load(source, query, error?.page ?? 1)
+  }, [load, source, query, error])
 
   const isCurrent = itemsQuery === key
   return {
@@ -59,7 +75,9 @@ export function useImageSearch(source, query) {
     total: isCurrent ? total : 0,
     hasMore: isCurrent && hasMore,
     loading,
-    error,
+    slow,
+    error: error?.message ?? null,
+    retry,
     loadMore,
   }
 }

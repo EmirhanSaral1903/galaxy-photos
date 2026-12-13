@@ -1,9 +1,11 @@
-# main dalına her push'ta siteyi derleyip GitHub Pages'e yayınlar.
-name: GitHub Pages'e yayınla
+# main dalına her push'ta lint ve testleri çalıştırır; geçerse siteyi GitHub Pages'e yayınlar.
+# Pull request'lerde sadece kontroller çalışır, yayın yapılmaz.
+name: Test ve yayın
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -11,30 +13,35 @@ permissions:
   pages: write
   id-token: write
 
+# Aynı daldaki eski çalıştırmayı iptal et; PR'lar main'deki yayını etkilemesin.
 concurrency:
-  group: pages
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      # Testler geçmezse sonraki adımlara geçilmez, bozuk sürüm yayınlanmaz.
+      - run: npm test
       - run: npm run build
         env:
           # İsteğe bağlı: depo ayarlarında NASA_API_KEY secret'ı tanımlanırsa APOD için kullanılır.
           VITE_NASA_API_KEY: ${{ secrets.NASA_API_KEY }}
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

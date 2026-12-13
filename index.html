@@ -4,6 +4,23 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Görsellerin ve API'lerin geldiği sunuculara bağlantıyı erkenden kur (DNS + TLS). -->
+    <link rel="preconnect" href="https://images-api.nasa.gov" crossorigin />
+    <link rel="preconnect" href="https://images-assets.nasa.gov" />
+    <!-- Hero'nun yedek görseli: JS yüklenmeden indirilmeye başlasın (LCP). ApodHero.jsx ile aynı olmalı. -->
+    <link
+      rel="preload"
+      as="image"
+      fetchpriority="high"
+      href="https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~large.jpg"
+      imagesrcset="https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~small.jpg 640w, https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~medium.jpg 1280w, https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~large.jpg 1920w"
+      imagesizes="(max-width: 1440px) 100vw, 1400px"
+    />
+    <link rel="preconnect" href="https://cdn.esawebb.org" />
+    <link rel="dns-prefetch" href="https://api.nasa.gov" />
+    <link rel="dns-prefetch" href="https://esawebb.org" />
+    <link rel="dns-prefetch" href="https://esahubble.org" />
+    <link rel="dns-prefetch" href="https://cdn.esahubble.org" />
     <title>Uzay Galerisi · NASA ve teleskop fotoğrafları</title>
     <meta name="description" content="NASA ve uzay teleskoplarının fotoğraflarını ara, büyüt ve indir." />
   </head>

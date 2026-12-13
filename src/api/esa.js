@@ -40,6 +40,7 @@ function toItem(siteKey, block) {
     credit: defaultCredit,
     thumb: img('thumb300y'),
     card: img('thumb700x'),
+    cardSrcSet: `${img('thumb700x')} 700w, ${img('screen')} 1280w`,
     preview: img('screen'),
     original: img('large'), // Bazı görsellerde 100 MB'ı geçebilir, sadece istek üzerine açılır.
     width: numField(block, 'width'),
@@ -60,14 +61,18 @@ export async function searchEsa(siteKey, query, page = 1, signal) {
   if (res.status === 404) return { items: [], total: 0, hasMore: false }
   if (!res.ok) throw new Error(`${ESA_SITES[siteKey].name} araması başarısız oldu (HTTP ${res.status})`)
 
-  const html = await res.text()
+  const { items, total } = parseArchivePage(siteKey, await res.text())
+  return { items, total, hasMore: page * ESA_PAGE_SIZE < total }
+}
+
+/** Arşiv sayfasının HTML'inden gömülü görsel listesini ve toplam sonuç sayısını çıkarır. */
+export function parseArchivePage(siteKey, html) {
   const list = html.match(/var images = \[([\s\S]*?)\];/)?.[1] ?? ''
   const items = (list.match(/\{[\s\S]*?\}/g) ?? [])
     .map((block) => toItem(siteKey, block))
     .filter((i) => i.esaId)
-
   const total = Number(html.match(/Showing \d+ to \d+ of (\d+)/)?.[1]) || items.length
-  return { items, total, hasMore: page * ESA_PAGE_SIZE < total }
+  return { items, total }
 }
 
 /** Detay sayfasından açıklama, tarih ve tam kaynak bilgisini çeker. */
@@ -92,7 +97,8 @@ export async function fetchEsaItem(siteKey, esaId, signal) {
   return { ...item, ...parseDetails(html, item.credit) }
 }
 
-function parseDetails(html, fallbackCredit) {
+/** Detay sayfasının HTML'inden açıklama, kaynak ve yayın tarihini çıkarır. */
+export function parseDetails(html, fallbackCredit) {
   // Açıklama, görsel bloğunun betiğinden sonra başlayıp "Credit:" etiketine kadar sürüyor.
   const descHtml = html.match(/<\/script>\s*((?:(?!<\/script>)[\s\S])*?)<strong>Credit:<\/strong>/)?.[1]
   const creditHtml = html.match(/<div class="credit">([\s\S]*?)<\/div>/)?.[1]
