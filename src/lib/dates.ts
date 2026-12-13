@@ -2,9 +2,9 @@ import { APOD_FIRST_DATE } from './urlState'
 
 export const todayIso = (): string => new Date().toISOString().slice(0, 10)
 
-/** "2003-05-14" → "14 Mayıs 2003" */
-export const formatTrDate = (iso: string): string =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('tr-TR', {
+/** "2003-05-14" → "14 Mayıs 2003" (tr-TR) / "May 14, 2003" (en-US) */
+export const formatDate = (iso: string, locale: string): string =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useI18n } from '../i18n/context'
 import type { ImageItem } from '../types'
 
 // Masonry sütun genişliğine göre tarayıcının doğru boyutu seçmesi için (bkz. App.css .masonry).
@@ -12,6 +13,7 @@ interface CardProps {
 }
 
 function ImageCard({ item, favorite, onOpen, onToggleFavorite }: CardProps) {
+  const { t } = useI18n()
   // Boyutu biliniyorsa yer önceden ayrılır; görseller yüklenirken sayfa zıplamaz (CLS).
   const ratio = item.width && item.height ? `${item.width} / ${item.height}` : undefined
   return (
@@ -36,7 +38,7 @@ function ImageCard({ item, favorite, onOpen, onToggleFavorite }: CardProps) {
         className={`fav-btn ${favorite ? 'is-active' : ''}`}
         onClick={() => onToggleFavorite(item)}
         aria-pressed={favorite}
-        aria-label={favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+        aria-label={favorite ? t.card.removeFavorite : t.card.addFavorite}
       >
         ★
       </button>
@@ -79,6 +81,7 @@ export default function Gallery({
   isFavorite,
   onToggleFavorite,
 }: Props) {
+  const { t } = useI18n()
   const sentinelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -110,10 +113,10 @@ export default function Gallery({
           />
         ))}
       </div>
-      {loading && !firstLoad && <div className="spinner" aria-label="Yükleniyor" />}
+      {loading && !firstLoad && <div className="spinner" aria-label={t.loading} />}
       {loading && slow && (
         <p className="message message--slow" role="status">
-          Arşiv yavaş yanıt veriyor, biraz daha bekleniyor… (ESA arşivleri zaman zaman 20–30 saniye sürebiliyor)
+          {t.results.slow}
         </p>
       )}
       <div ref={sentinelRef} aria-hidden="true" />

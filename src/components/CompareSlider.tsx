@@ -14,9 +14,11 @@ interface Props {
   width: number
   height: number
   alt: string
+  /** Kaydırıcının ekran okuyucu etiketi. */
+  sliderLabel: string
 }
 
-export default function CompareSlider({ before, after, beforeLabel, afterLabel, width, height, alt }: Props) {
+export default function CompareSlider({ before, after, beforeLabel, afterLabel, width, height, alt, sliderLabel }: Props) {
   const [position, setPosition] = useState(50)
 
   return (
@@ -48,7 +50,7 @@ export default function CompareSlider({ before, after, beforeLabel, afterLabel, 
         step="0.5"
         value={position}
         onChange={(e) => setPosition(Number(e.target.value))}
-        aria-label={`${beforeLabel} ile ${afterLabel} arasında kaydır`}
+        aria-label={sliderLabel}
       />
     </div>
   )

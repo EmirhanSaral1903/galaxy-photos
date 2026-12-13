@@ -1,4 +1,5 @@
 // NASA API'leri ile konuşan tek yer. Bileşenler sadece normalize edilmiş veriyi görür.
+import { AppError } from '../lib/errors'
 import type { ImageItem, SearchResult } from '../types'
 
 /** images-api.nasa.gov yanıtındaki bir sürüm (küçük, orta, büyük, orijinal…). */
@@ -107,7 +108,7 @@ export async function searchImages(query: string, page = 1, signal?: AbortSignal
     page_size: String(PAGE_SIZE),
   })
   const res = await fetch(`${IMAGES_API}/search?${params}`, { signal })
-  if (!res.ok) throw new Error(`Arama başarısız oldu (HTTP ${res.status})`)
+  if (!res.ok) throw new AppError('search', { source: 'NASA', status: res.status })
 
   const { collection } = (await res.json()) as NasaSearchResponse
   const items = collection.items.map(normalizeSearchItem).filter((i): i is ImageItem => i !== null)
@@ -119,10 +120,10 @@ export async function searchImages(query: string, page = 1, signal?: AbortSignal
 export async function fetchNasaItem(nasaId: string, signal?: AbortSignal): Promise<ImageItem> {
   const params = new URLSearchParams({ nasa_id: nasaId, media_type: 'image' })
   const res = await fetch(`${IMAGES_API}/search?${params}`, { signal })
-  if (!res.ok) throw new Error(`Görsel alınamadı (HTTP ${res.status})`)
+  if (!res.ok) throw new AppError('fetchItem', { status: res.status })
   const { collection } = (await res.json()) as NasaSearchResponse
   const item = collection.items[0] && normalizeSearchItem(collection.items[0])
-  if (!item) throw new Error('Görsel bulunamadı')
+  if (!item) throw new AppError('notFound')
   return item
 }
 
@@ -140,10 +141,10 @@ export async function fetchApod(signal?: AbortSignal, date?: string): Promise<Im
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
   if (res.status === 429) {
-    throw new Error('NASA APOD istek sınırı doldu (ücretsiz DEMO_KEY saatlik sınırı). Biraz sonra tekrar dene.')
+    throw new AppError('apodRateLimit')
   }
-  if (res.status === 400 || res.status === 404) throw new Error('Bu tarih için APOD fotoğrafı bulunamadı.')
-  if (!res.ok) throw new Error(`APOD alınamadı (HTTP ${res.status})`)
+  if (res.status === 400 || res.status === 404) throw new AppError('apodNoImage')
+  if (!res.ok) throw new AppError('apod', { status: res.status })
 
   const d = (await res.json()) as ApodResponse
   const isVideo = d.media_type === 'video'

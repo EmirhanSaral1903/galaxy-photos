@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { TELESCOPES, defaultQuery } from '../data/telescopes'
 import { SOURCES } from '../api/sources'
+import { useI18n } from '../i18n/context'
 import type { SourceKey, View } from '../types'
 
 export interface SearchState {
@@ -20,6 +21,7 @@ interface Props {
 const SOURCE_KEYS = Object.keys(SOURCES) as SourceKey[]
 
 export default function SearchBar({ search, view, onSearch, onShowFavorites, onShowCompare, favoriteCount }: Props) {
+  const { t, lang } = useI18n()
   const [text, setText] = useState('')
 
   const submit = (e: FormEvent) => {
@@ -39,7 +41,7 @@ export default function SearchBar({ search, view, onSearch, onShowFavorites, onS
             const source = e.target.value as SourceKey
             onSearch({ source, query: text.trim() || defaultQuery(source) })
           }}
-          aria-label="Arşiv"
+          aria-label={t.search.archive}
         >
           {SOURCE_KEYS.map((key) => (
             <option key={key} value={key}>{SOURCES[key].label}</option>
@@ -49,27 +51,27 @@ export default function SearchBar({ search, view, onSearch, onShowFavorites, onS
           type="search"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Ara: andromeda, saturn, pillars of creation…"
-          aria-label="Görsel ara"
+          placeholder={t.search.placeholder}
+          aria-label={t.search.inputLabel}
         />
         <button className="btn btn--primary" type="submit">
-          Ara
+          {t.search.submit}
         </button>
       </form>
 
-      <div className="chips" role="tablist" aria-label="Teleskop filtreleri">
-        {TELESCOPES.map((t) => (
+      <div className="chips" role="tablist" aria-label={t.search.filters}>
+        {TELESCOPES.map((tel) => (
           <button
-            key={t.label}
+            key={tel.label.en}
             role="tab"
-            aria-selected={view === 'search' && search.source === t.source && search.query === t.query}
+            aria-selected={view === 'search' && search.source === tel.source && search.query === tel.query}
             className="chip"
             onClick={() => {
               setText('') // Hazır filtre seçilince kutudaki eski arama kafa karıştırmasın.
-              onSearch({ source: t.source, query: t.query })
+              onSearch({ source: tel.source, query: tel.query })
             }}
           >
-            {t.label}
+            {tel.label[lang]}
           </button>
         ))}
         <button
@@ -78,7 +80,7 @@ export default function SearchBar({ search, view, onSearch, onShowFavorites, onS
           className="chip chip--fav"
           onClick={onShowFavorites}
         >
-          ★ Favoriler {favoriteCount > 0 && <span className="chip__count">{favoriteCount}</span>}
+          {t.search.favorites} {favoriteCount > 0 && <span className="chip__count">{favoriteCount}</span>}
         </button>
         <button
           role="tab"
@@ -86,11 +88,11 @@ export default function SearchBar({ search, view, onSearch, onShowFavorites, onS
           className="chip chip--compare"
           onClick={onShowCompare}
         >
-          ⇆ Webb vs Hubble
+          {t.search.compare}
         </button>
       </div>
       <p className="hint">
-        İpucu: Arşivler İngilizce olduğu için aramaları İngilizce yapmak daha iyi sonuç verir. Arama, soldan seçilen arşivde yapılır.
+        {t.search.hint}
       </p>
     </div>
   )

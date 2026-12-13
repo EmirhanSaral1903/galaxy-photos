@@ -1,4 +1,5 @@
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { useI18n } from '../i18n/context'
 
 /**
  * Service worker'ı kaydeder ve iki durumda küçük bir bildirim gösterir:
@@ -6,6 +7,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
  * - yeni bir sürüm yayınlandığında (kullanıcı onaylayınca sayfa yenilenir; yarım iş kaybolmaz).
  */
 export default function UpdatePrompt() {
+  const { t } = useI18n()
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady, setOfflineReady],
@@ -21,14 +23,14 @@ export default function UpdatePrompt() {
 
   return (
     <div className="toast" role="status">
-      <span>{needRefresh ? 'Sitenin yeni sürümü hazır.' : 'Site artık çevrimdışı da açılabilir.'}</span>
+      <span>{needRefresh ? t.update.available : t.update.offlineReady}</span>
       {needRefresh && (
         <button className="btn btn--small btn--primary" onClick={() => updateServiceWorker(true)}>
-          Yenile
+          {t.update.reload}
         </button>
       )}
       <button className="btn btn--small btn--ghost" onClick={close}>
-        Kapat
+        {t.close}
       </button>
     </div>
   )

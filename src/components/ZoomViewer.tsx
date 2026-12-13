@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type OpenSeadragon from 'openseadragon'
 import { zoomSourceFor } from '../lib/zoomSource'
+import { useI18n } from '../i18n/context'
 import type { ImageItem } from '../types'
 
 interface Props {
@@ -17,6 +18,7 @@ type OpenTileSource = Parameters<OpenSeadragon.Viewer['open']>[0]
  * bu görüntüleyici açıldığında indirilir; ana sayfanın açılış hızını etkilemez.
  */
 export default function ZoomViewer({ item, onClose }: Props) {
+  const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<OpenSeadragon.Viewer | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -35,7 +37,7 @@ export default function ZoomViewer({ item, onClose }: Props) {
         ...(source.kind === 'tiles'
           ? { crossOriginPolicy: 'Anonymous' }
           : { crossOriginPolicy: false, drawer: 'canvas' }),
-        showNavigationControl: false, // Kendi düğmelerimizi kullanıyoruz (Türkçe etiketli).
+        showNavigationControl: false, // Kendi düğmelerimizi kullanıyoruz (seçili dilde etiketli).
         showNavigator: true,
         navigatorPosition: 'BOTTOM_RIGHT',
         maxZoomPixelRatio: 2,
@@ -82,21 +84,21 @@ export default function ZoomViewer({ item, onClose }: Props) {
       className="zoom"
       role="dialog"
       aria-modal="true"
-      aria-label={`${item.title} — yakınlaştırma`}
+      aria-label={t.zoom.label(item.title)}
       // Arkadaki lightbox, dışına tıklanınca kapanıyor; buradaki tıklamalar ona ulaşmasın.
       onClick={(e) => e.stopPropagation()}
     >
       <div ref={containerRef} className="zoom__canvas" />
-      {status === 'loading' && <div className="spinner zoom__spinner" aria-label="Yükleniyor" />}
-      {status === 'error' && <p className="message message--error zoom__error">Görsel yakınlaştırma için açılamadı.</p>}
+      {status === 'loading' && <div className="spinner zoom__spinner" aria-label={t.loading} />}
+      {status === 'error' && <p className="message message--error zoom__error">{t.zoom.failed}</p>}
 
       <div className="zoom__toolbar">
-        <button className="btn btn--small" onClick={() => zoom(1.6)} aria-label="Yakınlaştır">＋</button>
-        <button className="btn btn--small" onClick={() => zoom(1 / 1.6)} aria-label="Uzaklaştır">－</button>
-        <button className="btn btn--small" onClick={() => viewerRef.current?.viewport.goHome()}>Sığdır</button>
-        <button className="btn btn--small" onClick={onClose}>Kapat (Esc)</button>
+        <button className="btn btn--small" onClick={() => zoom(1.6)} aria-label={t.zoom.zoomIn}>＋</button>
+        <button className="btn btn--small" onClick={() => zoom(1 / 1.6)} aria-label={t.zoom.zoomOut}>－</button>
+        <button className="btn btn--small" onClick={() => viewerRef.current?.viewport.goHome()}>{t.zoom.fit}</button>
+        <button className="btn btn--small" onClick={onClose}>{t.zoom.close}</button>
       </div>
-      <p className="zoom__hint">Fare tekerleği veya iki parmakla yakınlaştır, sürükleyerek gez.</p>
+      <p className="zoom__hint">{t.zoom.hint}</p>
     </div>
   )
 }

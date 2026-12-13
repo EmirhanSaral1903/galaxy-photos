@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildUrlQuery, isValidApodDate, parseUrlState } from '../lib/urlState'
-import { formatTrDate, randomApodDate } from '../lib/dates'
+import { formatDate, randomApodDate } from '../lib/dates'
 import { fetchApod } from '../api/nasa'
 
 describe('isValidApodDate', () => {
@@ -31,7 +31,8 @@ describe('tarih adreste', () => {
 
 describe('tarih yardımcıları', () => {
   it('Türkçe tarih biçimi', () => {
-    expect(formatTrDate('2003-05-14')).toBe('14 Mayıs 2003')
+    expect(formatDate('2003-05-14', 'tr-TR')).toBe('14 Mayıs 2003')
+    expect(formatDate('2003-05-14', 'en-US')).toBe('May 14, 2003')
   })
 
   it('rastgele gün her zaman arşiv aralığında kalır', () => {
@@ -46,7 +47,7 @@ describe('fetchApod hataları', () => {
 
   it('istek sınırı dolunca anlaşılır bir mesaj verir', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 429 })))
-    await expect(fetchApod(undefined, '2003-05-14')).rejects.toThrow('istek sınırı doldu')
+    await expect(fetchApod(undefined, '2003-05-14')).rejects.toMatchObject({ info: { code: 'apodRateLimit' } })
   })
 
   it('tarihi isteğe ekler ve video günlerinde küçük resmi kullanır', async () => {

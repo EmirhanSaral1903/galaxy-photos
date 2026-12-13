@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { fetchItemById } from '../api/sources'
-import { errorMessage, isAbortError } from '../lib/errors'
+import { isAbortError, toErrorInfo, type ErrorInfo } from '../lib/errors'
 import type { ImageItem } from '../types'
 
 interface SharedItemState {
   item: ImageItem | null
-  error: string | null
+  error: ErrorInfo | null
 }
 
 /**
@@ -21,7 +21,7 @@ export function useSharedItem(id: string | null, skip: boolean): SharedItemState
     fetchItemById(id, controller.signal)
       .then((item) => setState({ id, item, error: null }))
       .catch((err) => {
-        if (!isAbortError(err)) setState({ id, item: null, error: errorMessage(err) })
+        if (!isAbortError(err)) setState({ id, item: null, error: toErrorInfo(err) })
       })
     return () => controller.abort()
   }, [id, skip])

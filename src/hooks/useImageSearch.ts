@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { searchSource } from '../api/sources'
-import { errorMessage, isAbortError } from '../lib/errors'
+import { isAbortError, toErrorInfo, type ErrorInfo } from '../lib/errors'
 import type { ImageItem, SourceKey } from '../types'
 
 // Bu süreden uzun süren isteklerde kullanıcıya "arşiv yavaş" bilgisi gösterilir.
@@ -22,7 +22,7 @@ export function useImageSearch(source: SourceKey, query: string) {
   const [loading, setLoading] = useState(false)
   const [slow, setSlow] = useState(false)
   // Hata, hangi sayfa yüklenirken oluştuysa "Tekrar dene" o sayfayı yeniden ister.
-  const [error, setError] = useState<{ message: string; page: number } | null>(null)
+  const [error, setError] = useState<{ info: ErrorInfo; page: number } | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
 
   const load = useCallback(async (src: SourceKey, q: string, pageToLoad: number) => {
@@ -47,7 +47,7 @@ export function useImageSearch(source: SourceKey, query: string) {
       setHasMore(result.hasMore)
       setPage(pageToLoad)
     } catch (err) {
-      if (!isAbortError(err)) setError({ message: errorMessage(err), page: pageToLoad })
+      if (!isAbortError(err)) setError({ info: toErrorInfo(err), page: pageToLoad })
     } finally {
       clearTimeout(slowTimer)
       if (controllerRef.current === controller) {
@@ -78,7 +78,7 @@ export function useImageSearch(source: SourceKey, query: string) {
     hasMore: isCurrent && hasMore,
     loading,
     slow,
-    error: error?.message ?? null,
+    error: error?.info ?? null,
     retry,
     loadMore,
   }

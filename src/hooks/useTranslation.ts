@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { translateItem, type Translation } from '../api/translate'
-import { errorMessage, isAbortError } from '../lib/errors'
+import { isAbortError, toErrorInfo, type ErrorInfo } from '../lib/errors'
 import type { ImageItem } from '../types'
 
 export type TranslationState = {
@@ -9,7 +9,7 @@ export type TranslationState = {
 } & (
   | { status: 'idle' | 'loading' }
   | { status: 'done'; result: Translation }
-  | { status: 'error'; error: string }
+  | { status: 'error'; error: ErrorInfo }
 )
 
 /** Lightbox'taki "Türkçeye çevir" düğmesinin durumu. Görsel değişince kendiliğinden sıfırlanır. */
@@ -33,7 +33,7 @@ export function useTranslation(item: ImageItem) {
       const result = await translateItem(item, controller.signal)
       setState({ id, status: 'done', result, showTranslated: true })
     } catch (err) {
-      if (!isAbortError(err)) setState({ id, status: 'error', error: errorMessage(err), showTranslated: false })
+      if (!isAbortError(err)) setState({ id, status: 'error', error: toErrorInfo(err), showTranslated: false })
     }
   }, [item])
 

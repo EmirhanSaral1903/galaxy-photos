@@ -75,7 +75,7 @@ describe('searchEsa', () => {
 
   it('sunucu hatasında anlaşılır bir hata fırlatır', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })))
-    await expect(searchEsa('webb', '')).rejects.toThrow('ESA/Webb araması başarısız oldu (HTTP 503)')
+    await expect(searchEsa('webb', '')).rejects.toMatchObject({ info: { code: 'search', source: 'ESA/Webb', status: 503 } })
   })
 })
 

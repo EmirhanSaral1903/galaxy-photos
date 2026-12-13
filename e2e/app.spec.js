@@ -133,7 +133,7 @@ test('arama hatasında "Tekrar dene" çalışır', async ({ page }) => {
       fail ? route.fulfill({ status: 503, body: '' }) : route.fulfill({ json: nasaSearch('ok', 5, { hasNext: false, total: 5 }) }),
   })
   await page.goto('./')
-  await expect(page.getByRole('alert')).toContainText('Arama başarısız oldu (HTTP 503)')
+  await expect(page.getByRole('alert')).toContainText('NASA araması başarısız oldu (HTTP 503)')
 
   fail = false
   await page.getByRole('button', { name: 'Tekrar dene' }).click()

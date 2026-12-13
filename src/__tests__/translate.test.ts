@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MAX_CHUNK, QuotaError, splitIntoChunks, translateItem } from '../api/translate'
+import { MAX_CHUNK, splitIntoChunks, translateItem } from '../api/translate'
 
 describe('splitIntoChunks', () => {
   it('kısa metni tek parça olarak bırakır', () => {
@@ -51,11 +51,11 @@ describe('translateItem', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 
-  it('kota dolunca QuotaError fırlatır', async () => {
+  it('kota dolunca kota hatası fırlatır', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(new Response(JSON.stringify({ quotaFinished: true, responseStatus: 429 }))),
     )
-    await expect(translateItem({ id: 'y', title: 'T', description: '' })).rejects.toBeInstanceOf(QuotaError)
+    await expect(translateItem({ id: 'y', title: 'T', description: '' })).rejects.toMatchObject({ info: { code: 'translateQuota' } })
   })
 })

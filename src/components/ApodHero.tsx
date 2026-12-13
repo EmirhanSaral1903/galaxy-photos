@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { fetchApod } from '../api/nasa'
 import { APOD_FIRST_DATE } from '../lib/urlState'
-import { formatTrDate, randomApodDate, todayIso } from '../lib/dates'
-import { errorMessage } from '../lib/errors'
+import { randomApodDate, todayIso } from '../lib/dates'
+import { toErrorInfo, type ErrorInfo } from '../lib/errors'
+import { useI18n } from '../i18n/context'
 import type { ImageItem } from '../types'
 
 // APOD gelene kadar (ya da hiç gelmezse) gösterilen sabit görsel. Adresleri index.html'de
@@ -47,10 +48,11 @@ interface Props {
 interface ApodResult {
   key: string | null
   item?: ImageItem
-  error?: string | null
+  error?: ErrorInfo | null
 }
 
 export default function ApodHero({ date, onDateChange, onOpen }: Props) {
+  const { t, formatDate } = useI18n()
   const key = date ?? 'bugun'
   // Sonuç, hangi tarih için alındığıyla birlikte saklanır; tarih değişince eskisi görünmez.
   const [result, setResult] = useState<ApodResult>({ key: null })
@@ -65,16 +67,16 @@ export default function ApodHero({ date, onDateChange, onOpen }: Props) {
       .then((it) => setResult({ key, item: it }))
       .catch((err) => {
         // Bugünün fotoğrafı gelmezse sessizce yedekte kalırız; seçilen tarih gelmezse nedenini söyleriz.
-        if (!controller.signal.aborted) setResult({ key, error: date ? errorMessage(err) : null })
+        if (!controller.signal.aborted) setResult({ key, error: date ? toErrorInfo(err) : null })
       })
     return () => controller.abort()
   }, [key, date])
 
-  let badge = apod?.date ? `Günün fotoğrafı · ${formatTrDate(apod.date)}` : 'Öne çıkan görsel'
+  let badge = apod?.date ? t.hero.today(formatDate(apod.date)) : t.hero.featured
   if (date) {
-    if (loading) badge = `${formatTrDate(date)} yükleniyor…`
-    else if (error) badge = `${formatTrDate(date)} · fotoğraf alınamadı` // Ekrandaki yedek görsel o günün değil.
-    else badge = `${formatTrDate(date)} tarihinin fotoğrafı`
+    if (loading) badge = t.hero.loadingDate(formatDate(date))
+    else if (error) badge = t.hero.failedDate(formatDate(date)) // Ekrandaki yedek görsel o günün değil.
+    else badge = t.hero.ofDate(formatDate(date))
   }
 
   return (
@@ -93,13 +95,13 @@ export default function ApodHero({ date, onDateChange, onOpen }: Props) {
         <span className="hero__badge">{badge}</span>
         {error && (
           <p className="hero__error" role="alert">
-            {error}
+            {t.error(error)}
           </p>
         )}
         <h1 className="hero__title">{item.title}</h1>
         <p className="hero__desc">{item.description}</p>
         <button className="btn btn--primary" onClick={() => onOpen(item)}>
-          {item.isVideo ? 'Videoyu aç' : 'Büyük görüntüle'}
+          {item.isVideo ? t.hero.openVideo : t.hero.viewLarge}
         </button>
 
         {/* key: geri/ileri tuşuyla tarih değişince kutudaki değer de güncellensin. */}
@@ -115,6 +117,7 @@ interface DatePickerProps {
 }
 
 function DatePicker({ date, onChange }: DatePickerProps) {
+  const { t } = useI18n()
   const [value, setValue] = useState(date ?? '')
   const max = todayIso()
 
@@ -125,7 +128,7 @@ function DatePicker({ date, onChange }: DatePickerProps) {
 
   return (
     <form className="hero__date" onSubmit={submit}>
-      <label htmlFor="apod-date">Doğduğun gün uzayda ne vardı?</label>
+      <label htmlFor="apod-date">{t.hero.dateLabel}</label>
       <div className="hero__date-row">
         <input
           id="apod-date"
@@ -137,7 +140,7 @@ function DatePicker({ date, onChange }: DatePickerProps) {
           required
         />
         <button className="btn btn--small" type="submit">
-          Göster
+          {t.hero.show}
         </button>
         <button
           className="btn btn--small btn--ghost"
@@ -148,7 +151,7 @@ function DatePicker({ date, onChange }: DatePickerProps) {
             onChange(random)
           }}
         >
-          🎲 Rastgele gün
+          {t.hero.random}
         </button>
         {date && (
           <button
@@ -159,11 +162,11 @@ function DatePicker({ date, onChange }: DatePickerProps) {
               onChange(null)
             }}
           >
-            Bugüne dön
+            {t.hero.backToToday}
           </button>
         )}
       </div>
-      <small>APOD arşivi 16 Haziran 1995'ten bugüne her gün için bir fotoğraf içerir.</small>
+      <small>{t.hero.archiveNote}</small>
     </form>
   )
 }

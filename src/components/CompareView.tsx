@@ -1,5 +1,7 @@
 import { COMPARISONS, comparisonImage } from '../data/comparisons'
 import CompareSlider from './CompareSlider'
+import { useI18n } from '../i18n/context'
+import RichText from '../i18n/RichText'
 
 interface Props {
   pairId: string | null
@@ -7,16 +9,17 @@ interface Props {
 }
 
 export default function CompareView({ pairId, onSelect }: Props) {
+  const { t, lang } = useI18n()
   const pair = COMPARISONS.find((c) => c.id === pairId) ?? COMPARISONS[0]
   if (!pair) return null
 
   return (
     <section className="compare-view">
       <header className="compare-view__head">
-        <h2>{pair.title}</h2>
-        <p>{pair.note}</p>
+        <h2>{pair.title[lang]}</h2>
+        <p>{pair.note[lang]}</p>
         <p className="compare-view__hint">
-          Çizgiyi sürükle: solda <strong>Hubble</strong> (görünür ışık), sağda <strong>Webb</strong> (kızılötesi).
+          <RichText text={t.compare.hint} />
         </p>
       </header>
 
@@ -29,17 +32,18 @@ export default function CompareView({ pairId, onSelect }: Props) {
         afterLabel="Webb"
         width={pair.width}
         height={pair.height}
-        alt={pair.title}
+        alt={pair.title[lang]}
+        sliderLabel={t.compare.slider('Hubble', 'Webb')}
       />
 
       <p className="compare-view__credit">
-        Görseller:{' '}
-        <a href={`https://esawebb.org/images/${pair.hubble}/`} target="_blank" rel="noreferrer">Hubble</a> ve{' '}
+        {t.compare.images}{' '}
+        <a href={`https://esawebb.org/images/${pair.hubble}/`} target="_blank" rel="noreferrer">Hubble</a> {t.compare.and}{' '}
         <a href={`https://esawebb.org/images/${pair.webb}/`} target="_blank" rel="noreferrer">Webb</a> · ESA/Webb, NASA &amp;
         CSA (CC BY 4.0)
       </p>
 
-      <ul className="compare-view__list" aria-label="Karşılaştırma çiftleri">
+      <ul className="compare-view__list" aria-label={t.compare.listLabel}>
         {COMPARISONS.map((c) => (
           <li key={c.id}>
             <button
@@ -48,7 +52,7 @@ export default function CompareView({ pairId, onSelect }: Props) {
               aria-current={c.id === pair.id}
             >
               <img src={comparisonImage(c.webb, 'thumb300y')} alt="" loading="lazy" />
-              <span>{c.title}</span>
+              <span>{c.title[lang]}</span>
             </button>
           </li>
         ))}

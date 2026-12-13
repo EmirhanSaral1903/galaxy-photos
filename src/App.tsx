@@ -10,13 +10,14 @@ import { useFavorites } from './hooks/useFavorites'
 import { useUrlState } from './hooks/useUrlState'
 import { useSharedItem } from './hooks/useSharedItem'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
+import { useI18n } from './i18n/context'
+import { LANGS } from './i18n/lang'
 import type { ImageItem } from './types'
 import './App.css'
 
-const DEFAULT_TITLE = 'Uzay Galerisi · NASA ve teleskop fotoğrafları'
-
 export default function App() {
   // Arama, görünüm, açık görsel ve karşılaştırma çifti adres çubuğunda tutulur (paylaşılabilir bağlantılar).
+  const { t, lang, setLang, formatNumber } = useI18n()
   const [url, setUrl] = useUrlState()
   const { source, query, view, image: imageId, pair, date } = url
 
@@ -38,8 +39,8 @@ export default function App() {
 
   // Sekme başlığı açık görseli gösterir (yer imleri ve tarayıcı geçmişi için).
   useEffect(() => {
-    document.title = current ? `${current.title} · Uzay Galerisi` : DEFAULT_TITLE
-  }, [current])
+    document.title = current ? `${current.title} · ${t.appName}` : `${t.appName} · ${t.tagline}`
+  }, [current, t])
 
   const handleSearch = (next: SearchState) => setUrl({ ...next, view: 'search', image: null })
 
@@ -76,8 +77,15 @@ export default function App() {
   return (
     <>
       <header className="site-header">
-        <a className="logo" href={import.meta.env.BASE_URL}>✦ Uzay Galerisi</a>
-        <span className="tagline">NASA ve teleskop fotoğrafları</span>
+        <a className="logo" href={import.meta.env.BASE_URL}>✦ {t.appName}</a>
+        <span className="tagline">{t.tagline}</span>
+        <div className="lang-switch" role="group" aria-label={t.languageLabel}>
+          {LANGS.map((l) => (
+            <button key={l} className="chip" aria-pressed={lang === l} onClick={() => setLang(l)} lang={l}>
+              {l.toUpperCase()}
+            </button>
+          ))}
+        </div>
       </header>
 
       <main>
@@ -95,37 +103,36 @@ export default function App() {
         {!online && (
           <div className="offline" role="status">
             <p>
-              <strong>Çevrimdışısın.</strong> Favorilerin ve daha önce baktığın görseller açılabilir; yeni arama için
-              internet gerekiyor.
+              <strong>{t.offline.title}</strong> {t.offline.body}
             </p>
             {view !== 'favorites' && (
               <button className="btn btn--small" onClick={() => setUrl({ view: 'favorites', image: null })}>
-                ★ Favorilere git
+                {t.offline.goFavorites}
               </button>
             )}
           </div>
         )}
 
-        {shared.error && <p className="message message--error">Paylaşılan görsel açılamadı: {shared.error}</p>}
+        {shared.error && <p className="message message--error">{t.results.sharedFailed(t.error(shared.error))}</p>}
 
         {view === 'compare' ? (
           <CompareView pairId={pair} onSelect={(id) => setUrl({ pair: id }, { replace: true })} />
         ) : (
           <section className="results" aria-live="polite">
             {view === 'search' && results.total > 0 && (
-              <p className="results__count">{results.total.toLocaleString('tr-TR')} görsel bulundu</p>
+              <p className="results__count">{t.results.count(formatNumber(results.total))}</p>
             )}
             {view === 'search' && results.error && (
               <div className="message message--error" role="alert">
-                <p>{results.error}</p>
-                <button className="btn btn--small" onClick={results.retry}>Tekrar dene</button>
+                <p>{t.error(results.error)}</p>
+                <button className="btn btn--small" onClick={results.retry}>{t.retry}</button>
               </div>
             )}
             {view === 'search' && !results.loading && !results.error && results.items.length === 0 && (
-              <p className="message">Sonuç bulunamadı. Farklı (İngilizce) bir kelime ya da başka bir arşiv dene.</p>
+              <p className="message">{t.results.empty}</p>
             )}
             {view === 'favorites' && favorites.length === 0 && (
-              <p className="message">Henüz favorin yok. Bir görselin üzerindeki ★ ile ekleyebilirsin.</p>
+              <p className="message">{t.results.noFavorites}</p>
             )}
 
             <Gallery
@@ -143,13 +150,12 @@ export default function App() {
       </main>
 
       <footer className="site-footer">
-        Görseller: <a href="https://images.nasa.gov" target="_blank" rel="noreferrer">NASA Image and Video Library</a>,{' '}
+        {t.footer.images} <a href="https://images.nasa.gov" target="_blank" rel="noreferrer">NASA Image and Video Library</a>,{' '}
         <a href="https://apod.nasa.gov" target="_blank" rel="noreferrer">APOD</a>,{' '}
-        <a href="https://esawebb.org" target="_blank" rel="noreferrer">ESA/Webb</a> ve{' '}
-        <a href="https://esahubble.org" target="_blank" rel="noreferrer">ESA/Hubble</a> (ESA görselleri{' '}
+        <a href="https://esawebb.org" target="_blank" rel="noreferrer">ESA/Webb</a> {t.footer.and}{' '}
+        <a href="https://esahubble.org" target="_blank" rel="noreferrer">ESA/Hubble</a> ({t.footer.esaImages}{' '}
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>).
-        Çeviriler <a href="https://mymemory.translated.net" target="_blank" rel="noreferrer">MyMemory</a> makine çevirisidir.
-        Bu site NASA veya ESA ile bağlantılı değildir.
+        {lang === 'tr' && <> {t.footer.translations}</>} {t.footer.disclaimer}
       </footer>
 
       {current && (

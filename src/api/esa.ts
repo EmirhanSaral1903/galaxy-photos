@@ -3,6 +3,7 @@
 // `var images = [...]` olarak gömüyor ve CORS'a izin veriyorlar. Bu listeyi okuyoruz.
 // Görseller CC BY 4.0 lisanslı: kaynak (credit) gösterilmesi zorunlu.
 
+import { AppError } from '../lib/errors'
 import type { EsaSiteKey, ImageItem, ItemDetails, SearchResult } from '../types'
 
 export const ESA_PAGE_SIZE = 50
@@ -77,7 +78,7 @@ export async function searchEsa(
   const res = await fetch(`${site}${path}${params}`, { signal })
   // Son sayfadan sonrası 404 döner; bunu "sonuç kalmadı" olarak yorumluyoruz.
   if (res.status === 404) return { items: [], total: 0, hasMore: false }
-  if (!res.ok) throw new Error(`${ESA_SITES[siteKey].name} araması başarısız oldu (HTTP ${res.status})`)
+  if (!res.ok) throw new AppError('search', { source: ESA_SITES[siteKey].name, status: res.status })
 
   const { items, total } = parseArchivePage(siteKey, await res.text())
   return { items, total, hasMore: page * ESA_PAGE_SIZE < total }
@@ -96,7 +97,7 @@ export function parseArchivePage(siteKey: EsaSiteKey, html: string): { items: Im
 /** Detay sayfasından açıklama, tarih ve tam kaynak bilgisini çeker. */
 export async function fetchEsaDetails(item: ImageItem, signal?: AbortSignal): Promise<ItemDetails> {
   const res = await fetch(item.sourceUrl, { signal })
-  if (!res.ok) throw new Error(`Detaylar alınamadı (HTTP ${res.status})`)
+  if (!res.ok) throw new AppError('details', { status: res.status })
   return parseDetails(await res.text(), item.credit)
 }
 
@@ -104,7 +105,7 @@ export async function fetchEsaDetails(item: ImageItem, signal?: AbortSignal): Pr
 export async function fetchEsaItem(siteKey: EsaSiteKey, esaId: string, signal?: AbortSignal): Promise<ImageItem> {
   const { site } = ESA_SITES[siteKey]
   const res = await fetch(`${site}/images/${encodeURIComponent(esaId)}/`, { signal })
-  if (!res.ok) throw new Error(res.status === 404 ? 'Görsel bulunamadı' : `Görsel alınamadı (HTTP ${res.status})`)
+  if (!res.ok) throw new AppError(res.status === 404 ? 'notFound' : 'fetchItem', { status: res.status })
   const html = await res.text()
 
   // Liste sayfasındaki biçimi taklit edip aynı dönüştürücüyü kullanıyoruz.
@@ -112,7 +113,7 @@ export async function fetchEsaItem(siteKey: EsaSiteKey, esaId: string, signal?: 
   const size = html.match(/Size:\s*<\/th>\s*<td[^>]*>\s*(\d+) x (\d+)/)
   const block = `id: '${esaId}', title: '${title.replace(/'/g, "\\'")}', width: ${size?.[1] ?? 0}, height: ${size?.[2] ?? 0}`
   const item = toItem(siteKey, block)
-  if (!item) throw new Error('Görsel bulunamadı')
+  if (!item) throw new AppError('notFound')
   return { ...item, ...parseDetails(html, item.credit) }
 }
 

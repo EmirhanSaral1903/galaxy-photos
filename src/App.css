@@ -153,7 +153,8 @@ main {
 .chip:hover {
   color: var(--text);
 }
-.chip[aria-selected='true'] {
+.chip[aria-selected='true'],
+.chip[aria-pressed='true'] {
   background: var(--accent-strong);
   border-color: var(--accent-strong);
   color: #fff;
@@ -439,6 +440,13 @@ main {
   font-style: italic;
 }
 @media (max-width: 560px) {
+  /* Dar ekranda başlıkta logo ve dil seçimi tek satıra sığsın. */
+  .tagline {
+    display: none;
+  }
+  .logo {
+    white-space: nowrap;
+  }
   .search {
     flex-wrap: wrap;
   }
@@ -779,4 +787,17 @@ main {
   border-radius: 12px;
   background: var(--surface-2);
   box-shadow: 0 8px 30px rgb(0 0 0 / 0.5);
+}
+
+/* Dil seçimi (TR / EN) — başlığın sağ ucunda */
+.lang-switch {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  align-self: center;
+}
+.lang-switch .chip {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
 }

@@ -3,13 +3,12 @@
 // Sınırları: istek başına ~500 karakter, IP başına günde ~5.000 karakter (anonim).
 // Bu yüzden metni cümle sınırlarından parçalıyor ve sonuçları tarayıcıda saklıyoruz.
 
+import { AppError } from '../lib/errors'
 import type { ImageItem } from '../types'
 
 const API = 'https://api.mymemory.translated.net/get'
 export const MAX_CHUNK = 450
 const CACHE_PREFIX = 'uzay-galerisi:ceviri:'
-
-export class QuotaError extends Error {}
 
 /** Metni, cümleleri bölmeden en fazla MAX_CHUNK karakterlik parçalara ayırır. */
 export function splitIntoChunks(text: string): string[] {
@@ -44,9 +43,9 @@ async function translateChunk(text: string, signal?: AbortSignal): Promise<strin
   const data: MyMemoryResponse = await res.json().catch(() => ({}))
   const status = Number(data.responseStatus ?? res.status)
   if (data.quotaFinished || status === 429) {
-    throw new QuotaError('Günlük ücretsiz çeviri kotası doldu. Yarın tekrar deneyebilirsin.')
+    throw new AppError('translateQuota')
   }
-  if (!res.ok || status !== 200 || !data.responseData) throw new Error('Çeviri servisi şu an yanıt vermiyor.')
+  if (!res.ok || status !== 200 || !data.responseData) throw new AppError('translateDown')
   return data.responseData.translatedText
 }
 
