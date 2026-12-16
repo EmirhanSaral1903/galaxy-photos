@@ -824,6 +824,8 @@ main {
 }
 .sky .zoom__toolbar {
   z-index: 1;
+  /* left: 50% ile ortalanan kutu aksi hâlde kullanılabilir genişliğin yarısına sıkışıp satır atlıyor. */
+  width: max-content;
   flex-wrap: wrap;
   justify-content: center;
   max-width: calc(100vw - 28px);

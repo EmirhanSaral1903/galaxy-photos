@@ -51,6 +51,7 @@ export default function SkyMap({ item, sky, onClose }: Props) {
           showStatusBar: false,
           showContextMenu: false,
           showCooLocation: false,
+          showFov: false, // Görüş alanını kendi bilgi kutumuzda gösteriyoruz.
         })
         aladinRef.current = aladin
 
