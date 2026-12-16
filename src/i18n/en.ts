@@ -89,6 +89,18 @@ export const en: Messages = {
     failed: "The image couldn't be opened for zooming.",
   },
 
+  sky: {
+    open: '🔭 Where is it in the sky?',
+    label: (title) => `${title} — location in the sky`,
+    title: 'Location in the sky',
+    fieldOfView: 'field of view',
+    note: 'Background: ground-based DSS survey. The yellow frame is the area covered by the photo.',
+    showPhoto: 'Show photo',
+    hidePhoto: 'Hide photo',
+    recenter: 'Recenter',
+    failed: "The sky map couldn't be loaded.",
+  },
+
   compare: {
     hint: 'Drag the line: **Hubble** (visible light) on the left, **Webb** (infrared) on the right.',
     images: 'Images:',

@@ -25,9 +25,10 @@ const pwa = VitePWA({
   },
   workbox: {
     // Uygulama kabuğu (HTML, JS, CSS, ikonlar) kurulumda indirilir; çevrimdışı da açılır.
-    // OpenSeadragon (~350 KB) yakınlaştırma internetsiz zaten çalışmayacağı için dışarıda.
+    // Derin yakınlaştırma (OpenSeadragon, ~350 KB) ve gök haritası (Aladin Lite, ~2,6 MB)
+    // internetsiz zaten çalışamayacağı için dışarıda; açıldıklarında ağdan indirilirler.
     globPatterns: ['**/*.{js,css,html,svg,png}'],
-    globIgnores: ['**/openseadragon-*.js'],
+    globIgnores: ['**/openseadragon-*.js', '**/aladin-*.js'],
     cleanupOutdatedCaches: true,
     runtimeCaching: [
       {
@@ -66,6 +67,11 @@ export default defineConfig(({ command, isPreview }) => ({
   // GitHub Pages siteyi /galaxy-photos/ alt yolunda sunar; geliştirmede kök yolu kullanılır.
   // `vite preview` de derlenmiş siteyi sunduğu için aynı alt yolu kullanmalı.
   base: command === 'build' || isPreview ? '/galaxy-photos/' : '/',
+  build: {
+    // Aladin Lite (gök haritası) WebAssembly'yi içinde taşıdığı için ~2,6 MB; sadece "Gökyüzünde nerede?"
+    // açılınca indirilir, ana sayfanın yüklenmesini etkilemez. Uyarı eşiği bu yüzden yüksek.
+    chunkSizeWarningLimit: 2700,
+  },
   test: {
     // DOMParser gibi tarayıcı API'leri için.
     environment: 'jsdom',

@@ -140,3 +140,28 @@ test('arama hatasında "Tekrar dene" çalışır', async ({ page }) => {
   await expect(page.locator('.card')).toHaveCount(5)
   await expect(page.getByRole('alert')).toBeHidden()
 })
+
+test('gökyüzünde nerede: ESA görselinin koordinatları gök haritasında açılır, Esc sadece haritayı kapatır', async ({ page }) => {
+  await page.goto('./?kaynak=webb&q=&gorsel=webb-weic2425a')
+  const dialog = page.locator('.lightbox')
+  await expect(dialog).toContainText('This is the description of weic2425a.')
+  await dialog.getByRole('button', { name: '🔭 Gökyüzünde nerede?' }).click()
+
+  const sky = page.getByRole('dialog', { name: /gökyüzündeki yeri/ })
+  await expect(sky).toContainText('RA 01h 29m 23.6s · Dec −73° 33′ 39.6″ · görüş alanı 4.4′ × 2.9′')
+  // Aladin Lite (WebAssembly + WebGL2) çizim alanını kurar ve hata vermez.
+  await expect(sky.locator('canvas.aladin-imageCanvas')).toBeAttached({ timeout: 15_000 })
+  await expect(sky.locator('.zoom__error')).toHaveCount(0)
+  await expect(sky.getByRole('link', { name: 'Aladin ↗' })).toHaveAttribute('href', /target=22\.34/)
+
+  await page.keyboard.press('Escape')
+  await expect(sky).toBeHidden()
+  await expect(dialog).toBeVisible()
+})
+
+test('koordinatı olmayan (NASA) görselde gök haritası düğmesi yok', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('.card__open').first().click()
+  await expect(page.locator('.lightbox h2')).toHaveText('galaxy-p1- görsel 1')
+  await expect(page.getByRole('button', { name: /Gökyüzünde nerede/ })).toHaveCount(0)
+})

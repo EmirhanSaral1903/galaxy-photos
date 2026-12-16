@@ -44,7 +44,9 @@ export function esaDetailPage(id, title = `ESA ${id}`) {
 <p><p>This is the description of ${id}.</p><p>Second paragraph.</p></p>
 <strong>Credit:</strong> <div class="credit"><p>ESA/Webb, NASA &amp; CSA, Test Credit</p></div>
 <table><tr><th>Release date:</th><td>23 October 2024, 17:00</td></tr>
-<tr><th>Size:</th><td>3000 x 2000 px</td></tr></table></body></html>`
+<tr><th>Size:</th><td>3000 x 2000 px</td></tr></table>
+<table><tr><th scope="row" class="title">Position (RA):</th><td>1 29 23.60</td></tr><tr><th scope="row" class="title">Position (Dec):</th><td>-73&deg 33' 39.58"</td></tr>
+<tr><th scope="row" class="title">Field of view:</th><td>4.43 x 2.90 arcminutes</td></tr><tr><th scope="row" class="title">Orientation:</th><td>North is 8.7&deg; right of vertical</td></tr></table></body></html>`
 }
 
 /**
@@ -53,6 +55,13 @@ export function esaDetailPage(id, title = `ESA ${id}`) {
  * @param {import('@playwright/test').Page | import('@playwright/test').BrowserContext} page
  */
 export async function mockApis(page, overrides = {}) {
+  // Aşağıda taklit edilmeyen her dış istek (ör. gök haritasının döşemeleri) engellenir; testler internete çıkmaz.
+  // Playwright'ta sonra eklenen kural önce denenir, bu yüzden bu genel kural en başta.
+  await page.route(
+    (url) => url.hostname !== 'localhost',
+    (route) => route.abort(),
+  )
+
   // Görseller (NASA, ESA, YouTube küçük resimleri…)
   await page.route(/(images-assets\.nasa\.gov|cdn\.esawebb\.org|cdn\.esahubble\.org)\//, (route) =>
     route.fulfill({ contentType: 'image/png', body: PIXEL_PNG }),

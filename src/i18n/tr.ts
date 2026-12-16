@@ -89,6 +89,18 @@ export const tr = {
     failed: 'Görsel yakınlaştırma için açılamadı.',
   },
 
+  sky: {
+    open: '🔭 Gökyüzünde nerede?',
+    label: (title: string) => `${title} — gökyüzündeki yeri`,
+    title: 'Gökyüzündeki yeri',
+    fieldOfView: 'görüş alanı',
+    note: 'Arka plan: yer tabanlı DSS taraması. Sarı çerçeve fotoğrafın kapladığı alan.',
+    showPhoto: 'Fotoğrafı göster',
+    hidePhoto: 'Fotoğrafı gizle',
+    recenter: 'Ortala',
+    failed: 'Gök haritası yüklenemedi.',
+  },
+
   compare: {
     hint: 'Çizgiyi sürükle: solda **Hubble** (görünür ışık), sağda **Webb** (kızılötesi).',
     images: 'Görseller:',

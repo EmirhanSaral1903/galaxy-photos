@@ -4,6 +4,7 @@
 // Görseller CC BY 4.0 lisanslı: kaynak (credit) gösterilmesi zorunlu.
 
 import { AppError } from '../lib/errors'
+import { parseSkyPosition } from '../lib/sky'
 import type { EsaSiteKey, ImageItem, ItemDetails, SearchResult } from '../types'
 
 export const ESA_PAGE_SIZE = 50
@@ -139,6 +140,7 @@ export function parseDetails(html: string, fallbackCredit: string): ItemDetails 
     description: descHtml ? toText(descHtml) : '',
     credit: creditHtml ? toText(creditHtml) : fallbackCredit,
     date: dateText ? parseEnglishDate(dateText) : undefined,
+    sky: parseSkyPosition(html),
   }
 }
 

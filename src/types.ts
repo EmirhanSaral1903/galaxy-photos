@@ -40,6 +40,21 @@ export interface ImageItem {
   /** Sadece ESA görsellerinde. */
   esaSite?: EsaSiteKey
   esaId?: string
+  /** Gökyüzündeki yeri (ESA detay sayfasından; çizimlerde ve NASA görsellerinde yok). */
+  sky?: SkyPosition
+}
+
+/** Bir görselin gökyüzündeki konumu. */
+export interface SkyPosition {
+  /** Sağ açıklık, derece (0–360) */
+  ra: number
+  /** Dik açıklık, derece (−90…+90) */
+  dec: number
+  /** Görüş alanı, yay dakikası */
+  width?: number
+  height?: number
+  /** Görüntüde kuzeyin dikeyden saat yönünde dönüş açısı, derece */
+  rotation?: number
 }
 
 export interface SearchResult {
@@ -53,6 +68,7 @@ export interface ItemDetails {
   description: string
   credit: string
   date?: string
+  sky?: SkyPosition
 }
 
 export type View = 'search' | 'favorites' | 'compare'

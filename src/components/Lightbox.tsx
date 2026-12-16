@@ -7,6 +7,8 @@ import type { ImageItem } from '../types'
 
 // Yakınlaştırıcı (ve OpenSeadragon) sadece ihtiyaç olduğunda indirilir.
 const ZoomViewer = lazy(() => import('./ZoomViewer'))
+// Gök haritası (Aladin Lite, ~2,6 MB) da sadece açılınca indirilir.
+const SkyMap = lazy(() => import('./SkyMap'))
 
 /** Tam ekran görüntüleyici. Esc kapatır, ← → ile önceki/sonraki görsele geçilir. */
 interface Props {
@@ -29,11 +31,13 @@ export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favo
   // Hangi görsel için yakınlaştırma açık; başka görsele geçince kendiliğinden kapanır.
   const [zoomId, setZoomId] = useState<string | null>(null)
   const zoomOpen = zoomId === item.id
+  const [skyId, setSkyId] = useState<string | null>(null)
+  const skyOpen = skyId === item.id && Boolean(item.sky)
   const canZoom = Boolean(zoomSourceFor(item))
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (zoomOpen) return // Yakınlaştırma açıkken tuşları o yönetir.
+      if (zoomOpen || skyOpen) return // Yakınlaştırma ya da gök haritası açıkken tuşları o yönetir.
       if (e.key === 'Escape') onClose()
       if (e.key === 'ArrowLeft') onPrev?.()
       if (e.key === 'ArrowRight') onNext?.()
@@ -45,7 +49,7 @@ export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favo
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
     }
-  }, [onClose, onPrev, onNext, zoomOpen])
+  }, [onClose, onPrev, onNext, zoomOpen, skyOpen])
 
   return (
     <div className="lightbox" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
@@ -86,6 +90,11 @@ export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favo
               {favorite ? t.lightbox.favorited : t.lightbox.addFavorite}
             </button>
             <ShareButton />
+            {item.sky && (
+              <button className="btn" onClick={() => setSkyId(item.id)}>
+                {t.sky.open}
+              </button>
+            )}
             <a className="btn btn--ghost" href={item.sourceUrl} target="_blank" rel="noreferrer">
               {item.source} ↗
             </a>
@@ -108,6 +117,17 @@ export default function Lightbox({ item: baseItem, onClose, onPrev, onNext, favo
           }
         >
           <ZoomViewer item={item} onClose={() => setZoomId(null)} />
+        </Suspense>
+      )}
+      {skyOpen && item.sky && (
+        <Suspense
+          fallback={
+            <div className="zoom" onClick={(e) => e.stopPropagation()}>
+              <div className="spinner zoom__spinner" />
+            </div>
+          }
+        >
+          <SkyMap item={item} sky={item.sky} onClose={() => setSkyId(null)} />
         </Suspense>
       )}
     </div>
